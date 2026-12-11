@@ -1,0 +1,20 @@
+# Model kayıtları ve lisanslar
+
+Doğrulama 11 Aralık 2026 tarihinde TÜBİTAK model sayfası, Hugging Face kuruluş listesi ve model kartları üzerinden yapıldı. TÜBİTAK sayfasındaki duyuru ve ağırlık erişim durumları farklı zamanlarda güncellenebilir. Kurulum için modelin kendi ağırlık deposu ve erişim ekranı esas alınır. [TÜBİTAK açık model kataloğu](https://bilge.gov.tr/acik-modellerimiz/) · [BİLGEM Hugging Face koleksiyonu](https://huggingface.co/collections/BILGEM-AI/bilge)
+
+| Model | Parametre ve mimari | Tür ve kullanım | Resmî ağırlık, erişim ve motor | BF16 asgari / önerilen GPU VRAM |
+| --- | --- | --- | --- | --- |
+| Bilge-1B-base | ~1 milyar, Llama | Temel model, ham metin ve araştırma | Ağırlık deposu doğrulanmadı. Kurulabilir seçenekler arasında yer almaz. | 4 / 8 GB |
+| Bilge-embedding-1B | ~1,3 milyar, Llama tabanlı çift yönlü kodlayıcı | Embedding, anlamsal arama ve kümeleme | [Resmî HF deposu](https://huggingface.co/BILGEM-AI/Bilge-embedding-1B), erişim onaylı BF16 Safetensors. Model kartı Sentence Transformers ve Transformers kullanır. | 4 / 8 GB |
+| Bilge-9B-base | ~9 milyar, Qwen3 tabanlı Transformer | Temel model, metin tamamlama ve araştırma | [Resmî HF deposu](https://huggingface.co/BILGEM-AI/Bilge-9B-base), erişim onaylı BF16 Safetensors. Model kartı Transformers 5+ ile ham metin tamamlama gösterir. | 24 / 48 GB |
+| Bilge-gemma3-27B-translate | ~27 milyar, Gemma 3 | İngilizce–Türkçe ve Türkçe–İngilizce çeviri | [Resmî HF deposu](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), erişim onaylı BF16 Safetensors. Model kartı Transformers gösterir. | 80 / 96+ GB |
+| Bilge-gemma3-27B-it | ~27 milyar, Gemma 3 | Komut takibi ve sohbet | Ağırlık deposu doğrulanmadı. Kurulabilir seçenekler arasında yer almaz. | 80 / 96+ GB |
+
+GPU VRAM sütunu üreticinin BF16 değerleridir. CPU, Apple birleşik bellek ve GGUF için CLI, ağırlık ve bağlama göre ayrı tahmin yapar. Üç resmî ağırlık deposunda Safetensors BF16 doğrulandı. Lisansı, tam kaynağı ve uyumluluğu denetlenmiş bir resmî veya topluluk GGUF, MLX ya da başka bir nicemlenmiş sürüm bu sürümün indirme listesine alınmadı. Yerel GGUF kullanıcı kaynağı olarak gösterilir. Dosya başlığı biçim ve mimariyi, beklenen SHA-256 ise dosya bütünlüğünü doğrular. Dosyanın kökeni dağıtımcı belgeleriyle doğrulanır.
+
+## Lisans, nicemleme ve kurum içi kullanım
+
+- 1B-base, 9B-base ve embedding ağırlıkları, Apache 2.0 taban hükümleri ve ek şartlardan oluşan **Bilge Community License 1.0** kapsamındadır. Lisans, koşullara bağlı kullanım, değişiklik ve dağıtım hakları düzenler. Dağıtılan nicemlenmiş sürüm için türev model adlandırmasını, atıf bildirimini, geçerli lisans belgelerini ve değişiklik bildirimlerini uygulayın. Üçüncü taraf bir dönüştürmenin lisans uyumunu dosya uzantısından çıkaramazsınız. [Bilge lisans metni](https://bilge.gov.tr/license/)
+- 27B modelleri için Gemma Kullanım Koşulları, Gemma Yasaklı Kullanım Politikası ve Bilge Ek Koşulları birlikte uygulanır. Ek koşullar nicemlemeyi açıkça türev model kapsamında sayar. Paylaşımda alıcılara ilgili lisansları, kullanım kısıtlamalarını ve dağıtım biçimine göre gerekli NOTICE bildirimini sağlayın. [Gemma koşulları](https://ai.google.dev/gemma/terms) · [Gemma kullanım politikası](https://ai.google.dev/gemma/prohibited_use_policy) · [Bilge ek koşulları](https://bilge.gov.tr/license/)
+- Kurum içi NAS veya ortak klasörde, erişecek kullanıcıların model koşullarına ve kuruluş politikasına tabi olduğunu doğrulayın. Bağlı şirket, yüklenici veya üçüncü kişiyle paylaşım ayrı dağıtım yükümlülükleri doğurabilir. Koşulların somut kullanımı kapsadığı belirsizse hak sahibinden yazılı doğrulama alın. Toolkit, ekiplerin izinli bir dosya yolundan yerel okuma yapmasını sağlar. Dağıtım için ağırlık sunucusu veya kişisel token paylaşımı içermez. [TÜBİTAK model kullanım şartları](https://bilge.gov.tr/kullanici-bilgilendirme-ve-sorumluluk-metni/)
+- Kamuya açık kullanımlarda atfı ve bağımsız proje kimliğini görünür tutun. Model adları burada modelin kökenini belirtmek için kullanılır. [Bilge marka politikası ve atıf](https://bilge.gov.tr/license/)
