@@ -1,21 +1,314 @@
-"""Türkçe terminal komutları."""
+"""Türkçe terminal komutları ve kurulum onayları."""
+
+import sys
+from pathlib import Path
+from statistics import median
 
 import typer
+import typer.rich_utils
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
 
-from . import __version__
+from . import __version__, benchmark as metrics
+from .backends import ollama
+from .backends import transformers as python_backend
+from .catalog import LICENSE_URL, PURPOSES, get_model
+from .catalog import models as catalog
+from .common import ToolkitError, gib
+from .hardware import detect
+from .installer import Setup, install, setup_plan
+from .integrations import configure_ui, ui_instructions
+from .model_manager import choose_installed, installed_models, snapshot_artifact
+from .recommendation import Decision, recommendations
 
-app = typer.Typer(help="Türkçe modelleri yerel bilgisayarda kurun, çalıştırın ve ölçün.")
+typer.rich_utils.COMMANDS_PANEL_TITLE = "Komutlar"
+typer.rich_utils.OPTIONS_PANEL_TITLE = "Seçenekler"
+typer.rich_utils.ARGUMENTS_PANEL_TITLE = "Argümanlar"
+typer.rich_utils.ERRORS_PANEL_TITLE = "Hata"
+
+app = typer.Typer(
+    help="Türkçe modelleri yerel bilgisayarda kurun, çalıştırın ve ölçün.",
+    add_completion=False, pretty_exceptions_enable=False,
+)
+console = Console(highlight=False, markup=False)
+error_console = Console(stderr=True, highlight=False, markup=False)
 
 
 @app.callback(invoke_without_command=True)
-def root(version: bool = typer.Option(False, "--version", help="Sürümü gösterir.")) -> None:
+def root(ctx: typer.Context, version: bool = typer.Option(False, "--version", help="Sürümü gösterir.")) -> None:
     if version:
-        typer.echo(__version__)
+        console.print(__version__)
         raise typer.Exit()
+    if ctx.invoked_subcommand is None:
+        typer.echo(ctx.get_help())
+
+
+def value(item: object) -> str:
+    if item is None:
+        return "ölçülemedi"
+    if isinstance(item, bool):
+        return "evet" if item else "hayır"
+    return str(item)
+
+
+@app.command()
+def doctor() -> None:
+    """İşletim sistemini, donanımı ve yerel uygulamaları denetler."""
+    h = detect()
+    table = Table("Özellik", "Değer")
+    rows = {
+        "İşletim sistemi": f"{h.system} {h.version}", "Hedef platform": value(h.target_supported),
+        "İşlemci / mimari": f"{value(h.cpu)} / {h.architecture}",
+        "Fiziksel / mantıksal çekirdek": f"{value(h.physical_cores)} / {value(h.logical_cores)}",
+        "Toplam / kullanılabilir RAM": f"{gib(h.ram_total)} / {gib(h.ram_available)}",
+        "Birleşik bellek": gib(h.unified_memory),
+        "CUDA / Metal": f"{value(h.cuda)} / {value(h.metal)}",
+        "Veri biriminde boş disk": gib(h.disk_available), "Python": h.python,
+    }
+    for key, entry in rows.items():
+        table.add_row(key, Text(entry))
+    for gpu in h.gpus:
+        table.add_row("GPU / toplam / boş VRAM", Text(f"{gpu.name} / {gib(gpu.total)} / {gib(gpu.available)}"))
+    if not h.gpus:
+        table.add_row("GPU", "tespit edilemedi")
+    for name in ("Ollama", "Chatbox AI", "LM Studio"):
+        table.add_row(name, Text(h.apps[name] or "tespit edilemedi"))
+    console.print(table)
+
+
+@app.command()
+def models() -> None:
+    """Doğrulanmış yayın durumunu ve kurulu modelleri listeler."""
+    table = Table("Model / anahtar", "Tür ve mimari", "Ağırlık erişimi / biçim", "Lisans")
+    for model in catalog():
+        status = "Resmî ağırlık adresi doğrulanmadı"
+        if model.url:
+            status = f"{'Erişim onayı gerekli' if model.gated else 'Açık'} • {model.official_format}\n{model.url}"
+        table.add_row(f"{model.name} ({model.key})", f"{model.kind} • {model.architecture}", status, model.license)
+    console.print(table)
+    console.print(f"Model koşulları ve atıf {LICENSE_URL}")
+    for record in installed_models():
+        console.print(f"Kurulu {record.name} • {record.backend} • {record.source}")
+
+
+BACKENDS = {"ollama": "Ollama", "embedding": "Sentence Transformers", "transformers": "Transformers"}
+
+
+def show_decisions(selected: Decision | None, decisions: list[Decision]) -> None:
+    if selected:
+        console.print(f"Önerilen {selected.model.name} ({selected.model.parameters_b:g} milyar parametre)")
+        console.print(f"Amaç {selected.model.description}. Arka uç {BACKENDS[selected.backend]}.")
+        source = "Resmî Hugging Face deposu, erişim onaylı" if selected.download else "Kullanıcının sağladığı yerel dosya"
+        console.print(f"Kaynak {source}. Nicemleme {value(selected.quantization)}. Bağlam {selected.context} token.")
+        console.print(
+            f"Tahmini indirme {gib(selected.download)}. Tahmini RAM {gib(selected.memory)}. "
+            f"Tahmini disk {gib(selected.disk)}."
+        )
+        if selected.device:
+            console.print(f"Seçim gerekçesi kullanım amacı ve RAM/VRAM bütçesi uyumlu ({selected.device}).")
+        else:
+            console.print("Yalnızca indirme planlanıyor. Kullanım amacı ve disk bütçesi uyumlu.")
+    else:
+        console.print("Bu amaç ve kullanılabilir kaynaklar için uygun kurulum bulunamadı.")
+    for item in decisions:
+        if item == selected:
+            continue
+        reason = " ".join(item.reasons) or "Uyumlu seçenek. Seçilen model önde veya açıkça belirtildi."
+        console.print(f"• {item.model.name} — {reason}")
+
+
+@app.command()
+def recommend(
+    purpose: str = typer.Option("metin", "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
+    context: int = typer.Option(2048, "--context", help="Bağlam uzunluğu, token cinsinden."),
+) -> None:
+    """Donanıma ve kullanım amacına göre bir model önerir."""
+    decisions = recommendations(detect(), purpose, context)
+    show_decisions(next((item for item in decisions if item.fits), None), decisions)
+
+
+@app.command()
+def setup(
+    auto: bool = typer.Option(False, "--auto", help="Uygun modeli otomatik seçer, kurulum onayı ister."),
+    purpose: str | None = typer.Option(None, "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
+    model: str | None = typer.Option(None, "--model", help="Model anahtarı veya adı."),
+    context: int = typer.Option(2048, "--context", help="Bağlam uzunluğu, token cinsinden."),
+    ui: str = typer.Option("yok", "--ui", help="chatbox, lmstudio veya yok."),
+    local: bool = typer.Option(False, "--local", help="Yerel dosya veya klasörden, internet olmadan kurar."),
+    shared: bool = typer.Option(False, "--corporate", help="Kurumun izinli ortak dosya veya klasörünü kullanır."),
+    file: Path | None = typer.Option(None, "--file", help="GGUF dosyası veya Safetensors klasörü."),
+    checksum: str | None = typer.Option(None, "--sha256", help="Beklenen dosya veya klasör SHA-256 özeti."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Kurulum yapmadan işlemleri gösterir."),
+    yes: bool = typer.Option(False, "--yes", help="Planda gösterilen model kurulumunu onaylar."),
+    license_accepted: bool = typer.Option(False, "--accept-model-license", help="Model ve varsa kurum paylaşım koşullarını kabul ettiğinizi bildirir."),
+    trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelediğiniz embedding Python kodunun çalışmasına izin verir."),
+    download_only: bool = typer.Option(False, "--download-only", help="Resmî ağırlıkları indirir ve doğrular."),
+    revision: str | None = typer.Option(None, "--revision", help="İndirilecek tam Hugging Face Git revizyonu."),
+    install_apps: bool = typer.Option(False, "--install-apps", help="Yerel kurulumda uygulama indirmesi için onay sorar."),
+) -> None:
+    """Model kurulumunu planlar, onay üzerine kurar ve çalıştırmayı sınar."""
+    if ui not in {"yok", "chatbox", "lmstudio"}:
+        raise ToolkitError("Geçerli arayüz seçenekleri yok, chatbox ve lmstudio.")
+    interactive = sys.stdin.isatty() and not dry_run
+    if local or shared:
+        if file is None and interactive:
+            file = Path(typer.prompt("Model dosyası veya klasörünün yolu"))
+        if file is None:
+            raise ToolkitError("Yerel veya kurumsal kurulum için --file gerekli.")
+    if file and (local or shared) and model is None and interactive:
+        console.print("Model anahtarlarını görmek için bilge models çalıştırabilirsiniz.")
+        model = typer.prompt("Dosyanın ait olduğu modelin anahtarı")
+    if purpose is None:
+        if model:
+            purpose = get_model(model).purposes[0]
+        elif interactive and not auto:
+            console.print("Kullanım amaçları " + ", ".join(PURPOSES))
+            purpose = typer.prompt("Kullanım amacınız", default="metin")
+        else:
+            purpose = "metin"
+    options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
+                    trust_code, download_only, revision, install_apps or not file)
+    hardware = detect()
+    selected, decisions = setup_plan(options, hardware)
+    show_decisions(selected, decisions)
+    if dry_run:
+        if selected:
+            if selected.backend == "ollama":
+                status = "Ollama mevcut." if hardware.apps["Ollama"] else ("Onayla Ollama kurulabilir." if options.install_apps else "Ollama önceden kurulmalı.")
+                console.print(f"{status} Dosya doğrulanacak, GGUF içe aktarılacak ve yerel API sınanacak.")
+            elif file:
+                console.print("Klasör doğrulanacak ve yerel Python arka ucuyla sınanacak.")
+            else:
+                console.print(f"Resmî kaynak {selected.model.url}. Sabit revizyon indirilecek ve doğrulanacak.")
+                if not download_only:
+                    console.print("İsteğe bağlı Python arka ucuyla çalıştırma sınanacak.")
+        if ui != "yok":
+            console.print(ui_instructions(ui, None))
+        return
+    if not selected:
+        raise ToolkitError("Kurulum başlatılamadı. Diğer kullanım amaçları ve model durumları için bilge models çalıştırın.")
+
+    def confirm(message: str) -> bool:
+        return interactive and typer.confirm(message, default=False)
+
+    if not yes and not confirm("Bu işlem başlatılsın mı?"):
+        if not interactive:
+            raise ToolkitError("Terminal etkileşimi yok. Planı inceleyip --yes ve gerekiyorsa --accept-model-license kullanın.")
+        console.print("Kurulum iptal edildi.")
+        return
+    record, path = install(options, selected, hardware, interactive=interactive, confirm=confirm, notify=console.print)
+    if record:
+        console.print(f"Çalıştırma testi başarılı. Kurulum adı {record.name}")
+        configure_ui(ui, record, hardware, confirm, console.print, allow_install=options.install_apps and not shared)
+    else:
+        console.print(f"Doğrulanan ağırlık klasörü {path}")
+
+
+@app.command()
+def run(
+    prompt: str = typer.Argument(..., help="Modelin işleyeceği Türkçe metin."),
+    model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
+    tokens: int = typer.Option(64, "--tokens", help="Üretilecek en çok token sayısı."),
+    target: str = typer.Option("en", "--target-language", help="Çeviri hedefi en veya tr."),
+    trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelenen embedding Python koduna izin verir."),
+) -> None:
+    """Kurulu modelin yanıtını veya embedding boyutunu gösterir."""
+    record = choose_installed(model)
+    if target not in {"en", "tr"}:
+        raise ToolkitError("Çeviri hedefi en veya tr olmalı.")
+    if not prompt.strip() or not 1 <= tokens < record.context:
+        raise ToolkitError("Metin boş olamaz. Token sınırı bağlam uzunluğundan küçük, en az 1 olmalı.")
+    if record.backend == "embedding":
+        if trust_code:
+            snapshot_artifact(Path(record.path), expected=record.sha256)
+        loaded = python_backend.load(record, trust_code=trust_code)
+        vectors, elapsed = python_backend.embed(loaded, [prompt])
+        console.print(f"{len(vectors[0])} boyutlu embedding {elapsed:.3f} saniyede üretildi.")
+        return
+
+    def stream(text: str) -> None:
+        typer.echo(text, nl=False)
+
+    if record.backend == "ollama":
+        binary = detect().apps["Ollama"]
+        if not binary:
+            raise ToolkitError("Ollama uygulaması bulunamadı.")
+        ollama.ensure_server(binary)
+        result = ollama.generate(record, python_backend.choose_prompt(record, prompt, target), tokens, on_text=stream,
+                                 raw=get_model(record.model).kind == "temel")
+    else:
+        loaded = python_backend.load(record, trust_code=trust_code)
+        result = python_backend.generate(record, loaded, prompt, tokens, on_text=stream, target=target)
+    typer.echo()
+    if not result["text"].strip():
+        raise ToolkitError("Model boş yanıt döndürdü.")
+
+
+@app.command()
+def benchmark(
+    model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
+    repetitions: int = typer.Option(2, "--repetitions", help="Her girdi için tekrar sayısı."),
+    output: Path | None = typer.Option(None, "--out", help="CSV ve JSON çıktı dizini."),
+    trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelenen embedding Python koduna izin verir."),
+) -> None:
+    """Sabit Türkçe girdileri ölçer ve JSON ile CSV olarak kaydeder."""
+    if not 1 <= repetitions <= 20:
+        raise ToolkitError("Tekrar sayısı 1 ile 20 arasında olmalı.")
+    record = choose_installed(model)
+    console.print(f"{record.name} ölçülüyor.")
+    result = metrics.run(record, repetitions, trust_model_code=trust_code)
+    json_path, csv_path = metrics.export(result, output or metrics.results_directory())
+    console.print(f"JSON {json_path}\nCSV {csv_path}")
+
+
+@app.command()
+def report(
+    file: Path | None = typer.Argument(None, help="Bir JSON raporu. Varsayılan en yeni rapordur."),
+) -> None:
+    """Kaydedilmiş performans ölçümlerini özetler."""
+    result = metrics.read_report(file, metrics.results_directory())
+    console.print(f"{result['model']} • {value(result.get('arka_uç_sürümü'))} • {value(result.get('tarih_utc'))}")
+    for name, label in (
+        ("model_yükleme_s", "Yükleme (s)"), ("ilk_token_s", "İlk token (s)"),
+        ("token_saniye", "Token/s"), ("girdi_işleme_s", "Girdi işleme (s)"),
+        ("toplam_çalıştırma_s", "Toplam çalıştırma (s)"),
+        ("embedding_s", "Embedding (s)"), ("metin_saniye", "Metin/s"),
+        ("embedding_boyutu", "Embedding boyutu"),
+        ("kosinüs_benzer_metin", "Benzer metin kosinüsü"), ("kosinüs_farklı_metin", "Farklı metin kosinüsü"),
+    ):
+        observed = [row[name] for row in result["ölçümler"] if isinstance(row.get(name), (float, int))]
+        if observed:
+            console.print(f"{label} {median(observed):.3f}")
+        elif ("embedding" in result["arka_uç"]) == (name.startswith(("embedding", "kosinüs")) or name == "metin_saniye"):
+            console.print(f"{label} ölçülemedi")
+    console.print(f"Örneklenen en yüksek RAM {gib(result.get('örneklenen_en_yüksek_ram_bayt'))}")
+    console.print(f"Örneklenen en yüksek VRAM {gib(result.get('örneklenen_en_yüksek_vram_bayt'))}")
 
 
 def main() -> None:
-    app()
+    try:
+        status = app(standalone_mode=False)
+    except ToolkitError as error:
+        error_console.print(f"Hata — {error}")
+        raise SystemExit(1) from None
+    except (OSError, ValueError):
+        error_console.print("Hata — model dosyası, rapor veya yerel kaynak okunamadı.")
+        raise SystemExit(1) from None
+    except (EOFError, KeyboardInterrupt):
+        error_console.print("İşlem iptal edildi.")
+        raise SystemExit(130) from None
+    except Exception as error:
+        name = type(error).__name__
+        if name == "Abort":
+            error_console.print("İşlem iptal edildi.")
+            raise SystemExit(130) from None
+        if name in {"UsageError", "BadParameter", "MissingParameter", "NoSuchOption"}:
+            error_console.print("Hata — komut veya seçenekler geçersiz. Geçerli seçenekler için --help kullanın.")
+            raise SystemExit(2) from None
+        raise
+    if isinstance(status, int) and status:
+        raise SystemExit(status)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+{
+  "sürüm": 1,
+  "çıktı_token_sınırı": 48,
+  "metin": [
+    "Türkiye’nin başkenti",
+    "Bir kütüphanede kitapların düzenlenmesi için"
+  ],
+  "çeviri": [
+    "Ankara’da bugün hava açık ve serin.",
+    "Toplantı yarın sabah saat dokuzda başlayacak."
+  ],
+  "sohbet": [
+    "Bir iş gününü planlamak için üç kısa öneri yaz.",
+    "Bir kütüphanenin mahalleye katkısını Türkçe açıkla."
+  ],
+  "embedding": [
+    "Ankara, Türkiye’nin başkentidir.",
+    "Türkiye’nin başkenti Ankara’dır.",
+    "Bir bardak su içtim."
+  ]
+}
