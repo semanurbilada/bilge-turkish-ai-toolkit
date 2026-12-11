@@ -39,8 +39,10 @@ def evaluate(
         reasons.append("Erişilebilir resmî model deposu doğrulanmadı.")
     if purpose not in model.purposes:
         reasons.append(f"Modelin amacı {model.description}.")
-    if not backend:
-        return Decision(model, None, context, None, None, None, None, None, tuple(reasons))
+    if not backend and not reasons:
+        reasons.append("Bu model için desteklenen bir kurulum arka ucu yok.")
+    if reasons:
+        return Decision(model, backend, context, None, None, None, None, None, tuple(reasons))
     if gguf and not model.gguf_architecture:
         reasons.append("Bu mimari için Ollama üzerinde GGUF desteği doğrulanmadı.")
     if not download_only and backend != "ollama" and hardware.system == "Darwin" and hardware.architecture == "x86_64":
@@ -83,6 +85,9 @@ def evaluate(
 def recommendations(
     hardware: Hardware, purpose: str, context: int, *, download_only: bool = False,
 ) -> list[Decision]:
-    decisions = [evaluate(model, hardware, purpose, context, download_only=download_only)
-                 for model in models()]
-    return sorted(decisions, key=lambda item: (not item.fits, item.memory or 0))
+    decisions = (evaluate(model, hardware, purpose, context, download_only=download_only)
+                 for model in models())
+    return sorted(
+        (item for item in decisions if purpose in item.model.purposes),
+        key=lambda item: (not item.fits, item.memory or 0),
+    )

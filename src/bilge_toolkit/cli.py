@@ -132,7 +132,7 @@ def models() -> None:
 BACKENDS = {"ollama": "Ollama", "embedding": "Sentence Transformers", "transformers": "Transformers"}
 
 
-def show_decisions(selected: Decision | None, decisions: list[Decision]) -> None:
+def show_decisions(selected: Decision | None, decisions: list[Decision], purpose: str) -> None:
     if selected:
         console.print(f"Önerilen {selected.model.name} ({selected.model.parameters_b:g} milyar parametre)")
         console.print(f"Amaç {selected.model.description}. Arka uç {BACKENDS[selected.backend]}.")
@@ -146,8 +146,10 @@ def show_decisions(selected: Decision | None, decisions: list[Decision]) -> None
             console.print(f"Seçim gerekçesi kullanım amacı ve RAM/VRAM bütçesi uyumlu ({selected.device}).")
         else:
             console.print("Yalnızca indirme planlanıyor. Kullanım amacı ve disk bütçesi uyumlu.")
+    elif not any(item.model.repo for item in decisions):
+        console.print(f"“{purpose}” için erişilebilir bir Bilge modeli doğrulanmadı.")
     else:
-        console.print("Bu amaç ve kullanılabilir kaynaklar için uygun kurulum bulunamadı.")
+        console.print(f"“{purpose}” için mevcut cihazda uygun kurulum bulunamadı.")
     for item in decisions:
         if item == selected:
             continue
@@ -162,7 +164,7 @@ def recommend(
 ) -> None:
     """Donanıma ve kullanım amacına göre bir model önerir."""
     decisions = recommendations(detect(), purpose, context)
-    show_decisions(next((item for item in decisions if item.fits), None), decisions)
+    show_decisions(next((item for item in decisions if item.fits), None), decisions, purpose)
 
 
 @app.command(cls=TurkishCommand)
@@ -196,19 +198,40 @@ def setup(
     if file and (local or shared) and model is None and interactive:
         console.print("Model anahtarlarını görmek için bilge models çalıştırabilirsiniz.")
         model = typer.prompt("Dosyanın ait olduğu modelin anahtarı")
-    if purpose is None:
-        if model:
-            purpose = get_model(model).purposes[0]
-        elif interactive and not auto:
-            console.print("Kullanım amaçları " + ", ".join(PURPOSES))
-            purpose = typer.prompt("Kullanım amacınız", default="metin")
-        else:
-            purpose = "metin"
-    options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
-                    trust_code, download_only, revision, install_apps or not file)
+
+    def confirm(message: str) -> bool:
+        if not interactive:
+            return False
+        reply = typer.prompt(f"{message} [e/H]", default="h", show_default=False)
+        return reply.strip().casefold() in {"e", "evet"}
+
+    choose_purpose = interactive and not auto and purpose is None and model is None and file is None
+    available_purposes = set()
+    if choose_purpose:
+        available_purposes = {name for item in catalog() if item.repo and item.online_backend
+                              for name in item.purposes}
+        console.print("Çevrimiçi model kaydı olan amaçlar " +
+                      ", ".join(name for name in PURPOSES if name in available_purposes))
+        unavailable = ", ".join(name for name in PURPOSES if name not in available_purposes)
+        if unavailable:
+            console.print(f"Çevrimiçi model kaydı bulunmayan amaçlar {unavailable}.")
+
+    purpose = purpose if purpose is not None else (get_model(model).purposes[0] if model else "metin")
     hardware = detect()
-    selected, decisions = setup_plan(options, hardware)
-    show_decisions(selected, decisions)
+    while True:
+        if choose_purpose:
+            purpose = typer.prompt("Kullanım amacınız", default=purpose).strip().casefold()
+        options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
+                        trust_code, download_only, revision, install_apps or not file)
+        selected, decisions = setup_plan(options, hardware)
+        show_decisions(selected, decisions, purpose)
+        if selected or not choose_purpose:
+            break
+        if not confirm("Başka bir kullanım amacı denensin mi?"):
+            console.print("Araç takımı hazır. Bu oturumda model kurulumu yapılmadı.")
+            return
+        if purpose not in available_purposes:
+            purpose = next((name for name in PURPOSES if name in available_purposes), "metin")
     if dry_run:
         if selected:
             if selected.backend == "ollama":
@@ -224,13 +247,7 @@ def setup(
             console.print(ui_instructions(ui, None))
         return
     if not selected:
-        raise ToolkitError("Kurulum başlatılamadı. Diğer kullanım amaçları ve model durumları için bilge models çalıştırın.")
-
-    def confirm(message: str) -> bool:
-        if not interactive:
-            return False
-        reply = typer.prompt(f"{message} [e/H]", default="h", show_default=False)
-        return reply.strip().casefold() in {"e", "evet"}
+        raise typer.Exit(1)
 
     if not yes and not confirm("Bu işlem başlatılsın mı?"):
         if not interactive:

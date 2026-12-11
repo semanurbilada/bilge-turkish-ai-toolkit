@@ -17,6 +17,8 @@ Kurucu Python 3.10–3.14 ile izole bir ortam oluşturur ve bir kullanım amacı
 
 İlk olarak yalnızca araç takımını kurmak için komuta `--bootstrap-only` ekleyin. Komutlar macOS’ta `.venv/bin/bilge`, Windows’ta `.\.venv\Scripts\bilge.exe` yolundadır. Aşağıdaki örneklerde `bilge` yerine bu yolu kullanabilir veya sanal ortamı etkinleştirebilirsiniz.
 
+Etkileşimli kurulumda seçtiğiniz amaç için uygun model yoksa başka bir amaç deneyebilir veya araç takımını modelsiz bırakabilirsiniz. Disk ve RAM gereksinimleri yalnızca seçtiğiniz amaca uygun model adayları için hesaplanır.
+
 ```bash
 bilge doctor
 bilge models

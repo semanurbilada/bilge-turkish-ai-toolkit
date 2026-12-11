@@ -46,7 +46,9 @@ def test_recommendations_use_available_ram_and_model_type(office):
     choices = recommendations(office, "embedding", 1024)
     assert choices[0].model.key == "embedding-1b"
     assert choices[0].fits
-    assert not any(item.fits for item in recommendations(office, "sohbet", 1024))
+    chat = recommendations(office, "sohbet", 1024)
+    assert [item.model.key for item in chat] == ["gemma3-27b-it"]
+    assert not chat[0].fits
     constrained = replace(office, ram_total=8 * GIB, ram_available=5 * GIB)
     assert not evaluate(get_model("embedding-1b"), constrained, "embedding", 2048).fits
     assert evaluate(get_model("embedding-1b"), constrained, "embedding", 2048, download_only=True).fits
@@ -103,6 +105,41 @@ def test_dry_run_does_not_install(tmp_path, monkeypatch, office):
                                          "--model", "9b-base", "--dry-run", "--ui", "chatbox"])
     assert result.exit_code == 0 and "GGUF içe aktarılacak" in result.output
     assert "127.0.0.1:11434" in result.output
+
+
+def test_setup_recovers_from_unavailable_chat_on_mac(monkeypatch, office):
+    mac = replace(office, system="Darwin", architecture="arm64", version="14.5",
+                  ram_available=round(5.17 * GIB), disk_available=round(2.51 * GIB))
+    monkeypatch.setattr(cli, "detect", lambda: mac)
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(stdin=SimpleNamespace(isatty=lambda: True)))
+    monkeypatch.setattr(cli, "install", lambda *args, **kwargs: pytest.fail("Kurulum başladı"))
+    runner = CliRunner()
+
+    skipped = runner.invoke(cli.app, ["setup"], input="sohbet\nh\n")
+    assert skipped.exit_code == 0
+    assert "model kaydı bulunmayan amaçlar sohbet" in skipped.output
+    assert "“sohbet” için erişilebilir bir Bilge modeli doğrulanmadı" in skipped.output
+    assert "model kurulumu yapılmadı" in skipped.output
+    assert "Boş disk" not in skipped.output
+    assert "Bilge-9B-base" not in skipped.output
+
+    retry = runner.invoke(cli.app, ["setup"], input="sohbet\ne\nembedding\nh\n")
+    assert retry.exit_code == 0
+    assert "Boş disk 2.51 GiB" in retry.output
+    assert "Kullanılabilir RAM 5.17 GiB" in retry.output
+
+
+def test_explicit_chat_setup_reports_unavailable_model_and_fails(monkeypatch, office):
+    monkeypatch.setattr(cli, "detect", lambda: office)
+    runner = CliRunner()
+    request = ["setup", "--purpose", "sohbet"]
+    result = runner.invoke(cli.app, request)
+    preview = runner.invoke(cli.app, [*request, "--dry-run"])
+    assert result.exit_code == 1
+    assert preview.exit_code == 0
+    for output in (result.output, preview.output):
+        assert "Bilge-gemma3-27B-it" in output
+        assert "Bilge-embedding-1B" not in output
 
 
 def test_local_setup_requires_consent_and_no_hugging_face(tmp_path, monkeypatch, office):

@@ -63,11 +63,11 @@ def setup_plan(options: Setup, hardware: Hardware) -> tuple[Decision | None, lis
             decision = evaluate(model, hardware, options.purpose, options.context,
                                 file_size=size, local_snapshot=True)
         return (decision if decision.fits else None), [decision]
-    plans = recommendations(hardware, options.purpose, options.context, download_only=options.download_only)
     if options.key:
         model = get_model(options.key)
-        selected = next(item for item in plans if item.model == model)
-        return (selected if selected.fits else None), plans
+        decision = evaluate(model, hardware, options.purpose, options.context, download_only=options.download_only)
+        return (decision if decision.fits else None), [decision]
+    plans = recommendations(hardware, options.purpose, options.context, download_only=options.download_only)
     return next((plan for plan in plans if plan.fits), None), plans
 
 
