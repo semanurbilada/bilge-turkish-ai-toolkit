@@ -1,0 +1,51 @@
+name: Platform testleri
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python 3.12 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-2022, ubuntu-24.04]
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+      - name: Python ortamını hazırla
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: macOS kurucusunu çalıştır
+        if: runner.os == 'macOS'
+        run: |
+          bash -n install.sh
+          bash install.sh --bootstrap-only
+          .venv/bin/python -m pip install '.[test]'
+          .venv/bin/python -m pytest -q
+          bash install.sh --auto --dry-run
+      - name: Windows kurucusunu çalıştır
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\install.ps1 --bootstrap-only
+          .venv\Scripts\python.exe -m pip install '.[test]'
+          .venv\Scripts\python.exe -m pytest -q
+          .\install.ps1 --auto --dry-run
+      - name: Linux geliştirme testlerini çalıştır
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install '.[test]'
+          python -m pytest -q
+          bilge doctor
+          bilge models
+          bilge setup --auto --dry-run
