@@ -287,6 +287,11 @@ def report(
 
 
 def main() -> None:
+    if sys.platform == "win32":
+        # PowerShell ve CI, yönlendirilen Python çıktısını da UTF-8 olarak alır.
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8")
     try:
         status = app(standalone_mode=False)
     except ToolkitError as error:
