@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bilge-turkish-ai-toolkit"
+version = "0.1.0"
+description = "Türkçe yapay zekâ modelleri için bağımsız yerel kurulum ve performans araçları"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+readme = "README.md"
+dependencies = [
+  "typer>=0.16,<1",
+  "rich>=13,<16",
+  "psutil>=6,<9",
+  "platformdirs>=4,<5",
+  "huggingface-hub>=0.34,<2",
+]
+
+[project.optional-dependencies]
+embedding = ["torch>=2.5,<3", "transformers>=4.57.1,<6", "sentence-transformers>=5,<6"]
+research = ["torch>=2.5,<3", "transformers>=5,<6", "accelerate>=1,<2"]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+bilge = "bilge_toolkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bilge_toolkit = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
