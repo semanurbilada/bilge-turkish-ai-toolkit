@@ -65,8 +65,7 @@ def volume_directory(path: Path) -> Path:
 
 
 def application_paths(system: str) -> dict[str, str | None]:
-    candidates: dict[str, list[Path]] = dict.fromkeys(("Ollama", "Chatbox AI", "LM Studio", "lms"))
-    candidates = {name: [] for name in candidates}
+    candidates: dict[str, list[Path]] = {name: [] for name in ("Ollama", "Chatbox AI", "LM Studio", "lms")}
     if system == "Darwin":
         for folder in (Path("/Applications"), Path.home() / "Applications"):
             candidates["Ollama"].append(folder / "Ollama.app/Contents/Resources/ollama")
