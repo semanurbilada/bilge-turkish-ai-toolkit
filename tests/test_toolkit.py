@@ -210,3 +210,32 @@ def test_cosine():
     assert benchmark.cosine([1.0, 0.0], [1.0, 0.0]) == 1
     assert benchmark.cosine([1.0, 0.0], [0.0, 1.0]) == 0
     assert benchmark.cosine([0.0, 0.0], [0.0, 1.0]) is None
+
+
+def test_ollama_memory_includes_inference_subprocess(monkeypatch):
+    class Process:
+        def __init__(self, pid, name, memory, children=()):
+            self.pid = pid
+            self.info = {"name": name}
+            self.memory = memory
+            self.subprocesses = children
+
+        def children(self, *, recursive):
+            assert recursive
+            return self.subprocesses
+
+        def memory_info(self):
+            return SimpleNamespace(rss=self.memory)
+
+    worker = Process(2, "llama-server", 512)
+    root = Process(1, "ollama", 64, [worker])
+    monkeypatch.setattr(benchmark.psutil, "process_iter", lambda *args, **kwargs: [root, worker])
+    monitor = benchmark.MemoryMonitor("ollama", cuda=False)
+    monitor.update()
+    assert monitor.max_ram == 576
+
+
+def test_turkish_cli_help():
+    result = CliRunner().invoke(cli.app, ["setup", "--help"])
+    assert result.exit_code == 0
+    assert "Kullanım:" in result.output and "Yardımı gösterir." in result.output

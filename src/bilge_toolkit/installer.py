@@ -135,6 +135,8 @@ def install(
             "--trust-model-code ile kurun."
         )
 
+    if plan.backend == "embedding" and not options.path and not options.download_only and not options.revision:
+        raise ToolkitError("Çevrimiçi embedding kurulumu için incelediğiniz tam revizyonu --revision ile belirtin.")
     if plan.backend == "ollama":
         binary = ensure_app("Ollama", hardware, confirm, notify, allow_install=options.install_apps and not options.shared)
         if not binary:

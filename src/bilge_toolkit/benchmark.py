@@ -42,8 +42,15 @@ class MemoryMonitor:
 
     def update(self) -> None:
         if self.backend == "ollama":
-            processes = [item for item in psutil.process_iter(["name"], ad_value="")
-                         if (item.info["name"] or "").lower() in {"ollama", "ollama.exe", "ollama_llama_server"}]
+            roots = [item for item in psutil.process_iter(["name"], ad_value="")
+                     if (item.info["name"] or "").lower() in {"ollama", "ollama.exe", "ollama_llama_server"}]
+            processes_by_pid = {item.pid: item for item in roots}
+            for root in roots:
+                try:
+                    processes_by_pid.update((child.pid, child) for child in root.children(recursive=True))
+                except (psutil.Error, OSError):
+                    continue
+            processes = processes_by_pid.values()
         else:
             processes = [psutil.Process()]
         pids = {item.pid for item in processes}
@@ -193,7 +200,9 @@ def read_report(path: Path | None, directory: Path) -> dict:
         raise ToolkitError("Rapor bulunamadı. Önce bilge benchmark çalıştırın.")
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(report["ölçümler"], list) or not report["model"]:
+        rows = report["ölçümler"]
+        if (not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows)
+                or not isinstance(report["model"], str) or not isinstance(report["arka_uç"], str)):
             raise ValueError
         return report
     except (OSError, ValueError, KeyError, TypeError):

@@ -6,6 +6,7 @@ from statistics import median
 
 import typer
 import typer.rich_utils
+from typer.core import TyperCommand, TyperGroup
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
@@ -26,10 +27,39 @@ typer.rich_utils.COMMANDS_PANEL_TITLE = "Komutlar"
 typer.rich_utils.OPTIONS_PANEL_TITLE = "Seçenekler"
 typer.rich_utils.ARGUMENTS_PANEL_TITLE = "Argümanlar"
 typer.rich_utils.ERRORS_PANEL_TITLE = "Hata"
+typer.rich_utils.DEFAULT_STRING = "[varsayılan: {}]"
+typer.rich_utils.REQUIRED_LONG_STRING = "[gerekli]"
+
+
+class TurkishHelp:
+    """Typer’ın yerleşik kullanım ve yardım metinlerini Türkçeleştirir."""
+
+    def get_help_option(self, ctx):
+        option = super().get_help_option(ctx)
+        if option:
+            option.help = "Yardımı gösterir."
+        return option
+
+    def get_usage(self, ctx):
+        text = super().get_usage(ctx)
+        for source, translation in (
+            ("Usage:", "Kullanım:"), ("[OPTIONS]", "[SEÇENEKLER]"),
+            ("COMMAND", "KOMUT"), ("[ARGS]", "[ARGÜMANLAR]"),
+        ):
+            text = text.replace(source, translation)
+        return text
+
+
+class TurkishGroup(TurkishHelp, TyperGroup):
+    pass
+
+
+class TurkishCommand(TurkishHelp, TyperCommand):
+    pass
 
 app = typer.Typer(
     help="Türkçe modelleri yerel bilgisayarda kurun, çalıştırın ve ölçün.",
-    add_completion=False, pretty_exceptions_enable=False,
+    add_completion=False, pretty_exceptions_enable=False, cls=TurkishGroup,
 )
 console = Console(highlight=False, markup=False)
 error_console = Console(stderr=True, highlight=False, markup=False)
@@ -52,7 +82,7 @@ def value(item: object) -> str:
     return str(item)
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def doctor() -> None:
     """İşletim sistemini, donanımı ve yerel uygulamaları denetler."""
     h = detect()
@@ -77,16 +107,23 @@ def doctor() -> None:
     console.print(table)
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def models() -> None:
     """Doğrulanmış yayın durumunu ve kurulu modelleri listeler."""
-    table = Table("Model / anahtar", "Tür ve mimari", "Ağırlık erişimi / biçim", "Lisans")
+    table = Table()
+    table.add_column("Model / anahtar", overflow="fold")
+    table.add_column("Tür ve mimari")
+    table.add_column("Ağırlık erişimi / biçim")
+    table.add_column("Lisans")
     for model in catalog():
         status = "Resmî ağırlık adresi doğrulanmadı"
         if model.url:
-            status = f"{'Erişim onayı gerekli' if model.gated else 'Açık'} • {model.official_format}\n{model.url}"
+            status = f"{'Erişim onayı gerekli' if model.gated else 'Açık'} • {model.official_format}"
         table.add_row(f"{model.name} ({model.key})", f"{model.kind} • {model.architecture}", status, model.license)
     console.print(table)
+    for model in catalog():
+        if model.url:
+            console.print(f"{model.key} • {model.url}")
     console.print(f"Model koşulları ve atıf {LICENSE_URL}")
     for record in installed_models():
         console.print(f"Kurulu {record.name} • {record.backend} • {record.source}")
@@ -118,7 +155,7 @@ def show_decisions(selected: Decision | None, decisions: list[Decision]) -> None
         console.print(f"• {item.model.name} — {reason}")
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def recommend(
     purpose: str = typer.Option("metin", "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
     context: int = typer.Option(2048, "--context", help="Bağlam uzunluğu, token cinsinden."),
@@ -128,7 +165,7 @@ def recommend(
     show_decisions(next((item for item in decisions if item.fits), None), decisions)
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def setup(
     auto: bool = typer.Option(False, "--auto", help="Uygun modeli otomatik seçer, kurulum onayı ister."),
     purpose: str | None = typer.Option(None, "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
@@ -190,7 +227,10 @@ def setup(
         raise ToolkitError("Kurulum başlatılamadı. Diğer kullanım amaçları ve model durumları için bilge models çalıştırın.")
 
     def confirm(message: str) -> bool:
-        return interactive and typer.confirm(message, default=False)
+        if not interactive:
+            return False
+        reply = typer.prompt(f"{message} [e/H]", default="h", show_default=False)
+        return reply.strip().casefold() in {"e", "evet"}
 
     if not yes and not confirm("Bu işlem başlatılsın mı?"):
         if not interactive:
@@ -205,7 +245,7 @@ def setup(
         console.print(f"Doğrulanan ağırlık klasörü {path}")
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def run(
     prompt: str = typer.Argument(..., help="Modelin işleyeceği Türkçe metin."),
     model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
@@ -245,7 +285,7 @@ def run(
         raise ToolkitError("Model boş yanıt döndürdü.")
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def benchmark(
     model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
     repetitions: int = typer.Option(2, "--repetitions", help="Her girdi için tekrar sayısı."),
@@ -262,7 +302,7 @@ def benchmark(
     console.print(f"JSON {json_path}\nCSV {csv_path}")
 
 
-@app.command()
+@app.command(cls=TurkishCommand)
 def report(
     file: Path | None = typer.Argument(None, help="Bir JSON raporu. Varsayılan en yeni rapordur."),
 ) -> None:
