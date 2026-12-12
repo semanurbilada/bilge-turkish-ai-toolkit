@@ -65,3 +65,7 @@ python -m pytest -q
 ```
 
 Kaynak kodu [Apache 2.0](LICENSE) kapsamındadır. Ağırlıklar kendi model koşullarına tabidir. Telemetri kapalıdır ve Ollama istemcisi yalnızca yerel adrese bağlanır. [Model koşulları](docs/modeller.md) · [Performans ölçümü](docs/olcum.md) · [Sürüm notları](CHANGELOG.md)
+
+## Yapay zekâ desteği
+
+Projenin CLI, kurulum betikleri, testleri ve dokümantasyonu geliştirilirken OpenAI Codex’ten destek alınmıştır. Projenin bakımını `@semanurbilada` yürütür.
