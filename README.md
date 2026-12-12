@@ -1,22 +1,36 @@
-# Türkçe Model Araç Takımı
+# Bilge Turkish AI Toolkit
 
-![Version](https://img.shields.io/badge/version-0.1.0--alpha-orange)
-![License](https://img.shields.io/badge/license-Apache%202.0-blue)
-![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-blue)
-![Language](https://img.shields.io/badge/language-Türkçe-blue)
+### Bilge Türkçe Yapay Zekâ Model Araç Takımı
 
-TÜBİTAK BİLGEM Bilge Türkçe yapay zekâ modelleri için donanım farkındalığına sahip, platform bağımsız, otomatik kurulum, yerel kullanım ve benchmark araç seti. **([Bilge ile geliştirilmiştir](https://bilge.gov.tr/license/).)**
+![Version](https://img.shields.io/badge/sürüm-v0.1.0--alpha-orange)
+![License](https://img.shields.io/badge/lisans-Apache%202.0-blue)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-destekleniyor-000000?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-destekleniyor-0078D4)
+![Language](https://img.shields.io/badge/dil-Türkçe-red)
+[![CI](https://github.com/semanurbilada/bilge-turkish-ai-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/semanurbilada/bilge-turkish-ai-toolkit/actions)
+
+TÜBİTAK BİLGEM tarafından yayımlanan Bilge Türkçe yapay zekâ
+modelleri için donanım farkındalığına sahip, platform bağımsız,
+otomatik kurulum, yerel kullanım ve performans değerlendirme
+araç seti.
 
 > [!WARNING]
-> **Erken Erişim — Aktif Geliştirme**
+> **Erken Erişim — v0.1.0-alpha**
 >
-> Bu proje henüz alfa aşamasındadır. Temel işlevler geliştirilmiş olup farklı donanım ve işletim sistemi konfigürasyonlarında doğrulama çalışmaları devam etmektedir.
-> Hata bildirimleri ve topluluk katkıları memnuniyetle karşılanmaktadır.
+> Proje aktif geliştirme aşamasındadır. Farklı donanım ve işletim
+> sistemi konfigürasyonlarında fiziksel cihaz doğrulama çalışmaları
+> devam etmektedir. Hata bildirimleri ve topluluk katkıları
+> memnuniyetle karşılanmaktadır.
 
 > [!NOTE]
-> Bu proje bağımsız bir açık kaynak topluluk çalışmasıdır. <br>
-> TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir. <br>
-> Model ağırlıkları kendi lisans koşullarına tabidir. <br>
+> Bu proje bağımsız bir açık kaynak topluluk çalışmasıdır.
+> TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir ve bu kurumlar
+> tarafından desteklendiği veya onaylandığı iddiasında bulunmaz.
+> Araç setinin kaynak kodu Apache 2.0 lisansına, model ağırlıkları
+> ise kendi model lisanslarına tabidir.
+
+---
 
 ## Başlangıç
 
