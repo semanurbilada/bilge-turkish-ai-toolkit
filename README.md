@@ -1,8 +1,22 @@
 # Türkçe Model Araç Takımı
 
-TÜBİTAK BİLGEM’in Bilge modelleri için bağımsız, açık kaynaklı bir topluluk projesi. TÜBİTAK veya TÜBİTAK BİLGEM ile kurumsal bağlantısı yoktur.
+![Version](https://img.shields.io/badge/version-0.1.0--alpha-orange)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
+![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-blue)
+![Language](https://img.shields.io/badge/language-Türkçe-blue)
 
-**[Bilge ile geliştirilmiştir](https://bilge.gov.tr/license/).**
+TÜBİTAK BİLGEM Bilge Türkçe yapay zekâ modelleri için donanım farkındalığına sahip, platform bağımsız, otomatik kurulum, yerel kullanım ve benchmark araç seti. **([Bilge ile geliştirilmiştir](https://bilge.gov.tr/license/).)**
+
+> [!WARNING]
+> **Erken Erişim — Aktif Geliştirme**
+>
+> Bu proje henüz alfa aşamasındadır. Temel işlevler geliştirilmiş olup farklı donanım ve işletim sistemi konfigürasyonlarında doğrulama çalışmaları devam etmektedir.
+> Hata bildirimleri ve topluluk katkıları memnuniyetle karşılanmaktadır.
+
+> [!NOTE]
+> Bu proje bağımsız bir açık kaynak topluluk çalışmasıdır. <br>
+> TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir. <br>
+> Model ağırlıkları kendi lisans koşullarına tabidir. <br>
 
 ## Başlangıç
 
