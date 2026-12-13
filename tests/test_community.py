@@ -10,7 +10,7 @@ import huggingface_hub
 import pytest
 from typer.testing import CliRunner
 
-from bilge_toolkit import cli, installer, model_manager
+from bilge_toolkit import cli, installer, model_manager, recommendation
 from bilge_toolkit.backends import ollama
 from bilge_toolkit.catalog import get_model
 from bilge_toolkit.common import GIB, ToolkitError
@@ -110,7 +110,7 @@ def test_smoke_failure_prevents_registration_and_download_only_skips_ollama(desk
     entry = plan.community
     path = tmp_path / entry.filename
     artifact = model_manager.Artifact(path, entry.size, entry.sha256, entry.revision, entry.quantization, entry.repo)
-    monkeypatch.setattr(installer, "download_gguf", lambda *args: artifact)
+    monkeypatch.setattr(installer, "download_gguf", lambda *args, **kwargs: artifact)
     monkeypatch.setattr(installer, "gated_token", lambda *a, **k: pytest.fail("Token istendi"))
     monkeypatch.setattr(installer, "data_dir", lambda: tmp_path)
     monkeypatch.setattr(installer, "ollama_disk", lambda: 100 * GIB)
@@ -151,3 +151,31 @@ def test_anonymous_cli_preview_does_not_download(desktop, monkeypatch):
     for purpose, provider in [("metin", "AKYWorks"), ("embedding", "risorc")]:
         result = CliRunner().invoke(cli.app, ["setup", "--auto", "--purpose", purpose, "--dry-run"])
         assert result.exit_code == 0 and provider in result.output and "Hesapsız" in result.output
+
+
+def test_cached_gguf_no_network_and_still_checks_header(desktop, tmp_path, monkeypatch):
+    model = get_model("embedding-1b")
+    entry = replace(model.community[0], size=1024)
+    model = replace(model, community=(entry,))
+    monkeypatch.setattr(recommendation, "models", lambda: (model,))
+    directory = tmp_path / entry.revision
+    directory.mkdir()
+    with (directory / entry.filename).open("wb") as file:
+        file.truncate(entry.size)
+    limited = replace(desktop, disk_available=GIB + entry.size)
+    assert not recommendations(limited, "embedding", 512)[0].fits
+    plan = recommendations(limited, "embedding", 512, cache=tmp_path)[0]
+    assert plan.fits and plan.download == 0 and plan.disk == entry.size + GIB
+    monkeypatch.setattr(model_manager, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: pytest.fail("Ağ çağrısı"))
+    with pytest.raises(ToolkitError, match="başlığı geçersiz"):
+        model_manager.download_gguf(model, entry, lambda _: None, cached=True)
+
+
+def test_cli_commands_use_project_environment(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli.sys, "prefix", str(tmp_path / ".venv"))
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    assert cli.command_path() == r".\.venv\Scripts\python.exe -X utf8 -m bilge_toolkit.cli"
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
+    assert cli.command_path() == ".venv/bin/bilge"

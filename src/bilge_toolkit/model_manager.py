@@ -162,7 +162,7 @@ def cache_dir() -> Path:
     return data_dir() / "hf"
 
 
-def download_gguf(model: Model, entry: GGUF, notify) -> Artifact:
+def download_gguf(model: Model, entry: GGUF, notify, *, cached: bool = False) -> Artifact:
     from huggingface_hub import hf_hub_download
     from huggingface_hub.utils import disable_progress_bars, logging
 
@@ -175,10 +175,10 @@ def download_gguf(model: Model, entry: GGUF, notify) -> Artifact:
     level = logging.get_verbosity()
     logging.set_verbosity_error()
     root = cache_dir() / entry.revision
-    notify(f"Hesapsız indirme ve bütünlük denetimi • {entry.filename}")
+    notify(f"{'Önbellek' if cached else 'Hesapsız indirme'} ve bütünlük denetimi • {entry.filename}")
     try:
         # local_dir ile Windows'ta da gerçek .gguf adını ve tek indirme kopyasını koru.
-        path = Path(hf_hub_download(
+        path = root / entry.filename if cached else Path(hf_hub_download(
             entry.repo, entry.filename, revision=entry.revision, local_dir=root,
             token=False, endpoint=HF_ENDPOINT,
         ))

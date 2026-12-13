@@ -1,6 +1,7 @@
 """Kaynakları ve kullanım amacını açıklanabilir kurallarla karşılaştırır."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from .catalog import GGUF, PURPOSES, Model, models
 from .common import GIB, ToolkitError, gib
@@ -31,7 +32,7 @@ def evaluate(
     model: Model, hardware: Hardware, purpose: str, context: int,
     *, file_size: int | None = None, gguf: bool = False, quantization: str | None = None,
     available_disk: int | None = None, local_snapshot: bool = False, download_only: bool = False,
-    community: GGUF | None = None, separate_disk: bool = False,
+    community: GGUF | None = None, separate_disk: bool = False, cached: bool = False,
 ) -> Decision:
     if purpose not in PURPOSES:
         raise ToolkitError("Geçerli amaçlar metin, sohbet, embedding, çeviri ve araştırma.")
@@ -55,7 +56,7 @@ def evaluate(
         reasons.append("Gerekli PyTorch sürümünün Intel macOS paketi bulunmuyor.")
 
     weights = file_size if file_size is not None else round(model.parameters_b * 2 * 10**9)
-    download = 0 if (gguf and not community) or local_snapshot else weights
+    download = 0 if (gguf and not community) or local_snapshot or cached else weights
     imported = weights if gguf and not download_only else 0
     disk = download + imported + (GIB if gguf or download_only else 3 * GIB)
     free_disk = hardware.disk_available
@@ -111,6 +112,7 @@ def recommendations(
     hardware: Hardware, purpose: str, context: int, *, download_only: bool = False,
     key: str | None = None, quantization: str | None = None,
     available_disk: int | None = None, separate_disk: bool = False,
+    cache: Path | None = None,
 ) -> list[Decision]:
     decisions = []
     if purpose not in PURPOSES:
@@ -123,8 +125,10 @@ def recommendations(
                 continue
             if not quantization and entry.quantization not in {"Q4_K_M", "Q3_K_M", "Q3_K_S"}:
                 continue
+            path = cache / entry.revision / entry.filename if cache else None
+            cached = bool(path and path.is_file() and path.stat().st_size == entry.size)
             decisions.append(evaluate(model, hardware, purpose, context, community=entry,
-                                      download_only=download_only, available_disk=available_disk,
+                                      download_only=download_only, available_disk=available_disk, cached=cached,
                                       separate_disk=separate_disk))
         if not quantization:
             decisions.append(evaluate(model, hardware, purpose, context, download_only=download_only))

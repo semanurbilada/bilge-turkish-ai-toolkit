@@ -48,7 +48,8 @@ def online_plans(hardware: Hardware, purpose: str, context: int, *, key: str | N
                  quantization: str | None = None, download_only: bool = False) -> list[Decision]:
     separate = volume_directory(cache_dir()).stat().st_dev != ollama_volume().stat().st_dev
     return recommendations(hardware, purpose, context, key=key, quantization=quantization,
-                           download_only=download_only, available_disk=ollama_disk(), separate_disk=separate)
+                           download_only=download_only, available_disk=ollama_disk(),
+                           separate_disk=separate, cache=cache_dir())
 
 
 def setup_plan(options: Setup, hardware: Hardware) -> tuple[Decision | None, list[Decision]]:
@@ -159,6 +160,7 @@ def install(
 
     if plan.backend == "embedding" and not options.path and not options.download_only and not options.revision:
         raise ToolkitError("Çevrimiçi embedding kurulumu için incelediğiniz tam revizyonu --revision ile belirtin.")
+    device = plan.device
     if plan.backend == "ollama":
         if not options.download_only:
             binary = ensure_app("Ollama", hardware, confirm, notify,
@@ -167,12 +169,14 @@ def install(
                 raise ToolkitError("Ollama bulunamadı. https://ollama.com/download üzerinden kurup tekrar deneyin.")
             ollama.ensure_server(binary)
         if plan.community:
-            artifact = download_gguf(plan.model, plan.community, notify)
+            artifact = download_gguf(plan.model, plan.community, notify, cached=plan.download == 0)
         else:
             artifact = local_gguf(options.path, plan.model, options.checksum, options.shared)
     else:
         if not options.download_only:
             python_backend.require_backend(plan.backend)
+            if device == "cuda":
+                python_backend.require_cuda()
         if options.path:
             artifact = snapshot_artifact(asset_path(options.path), shared=options.shared,
                                          expected=options.checksum)
@@ -180,10 +184,14 @@ def install(
             token = gated_token(plan, interactive=interactive, notify=notify)
 
             def verify_size(size: int) -> None:
+                nonlocal device
                 exact = evaluate(plan.model, detect(), options.purpose, options.context, file_size=size,
                                  download_only=options.download_only)
                 if not exact.fits:
                     raise ToolkitError(" ".join(exact.reasons))
+                if exact.device == "cuda" and device != "cuda":
+                    python_backend.require_cuda()
+                device = exact.device
                 notify(f"Depodaki dosyaların toplamı {gib(size)}.")
 
             artifact = download(plan.model, token, verify_size, notify, revision=options.revision)
@@ -200,6 +208,6 @@ def install(
         if ollama_disk() < artifact.size + GIB:
             raise ToolkitError("Ollama model dizininde yeterli boş disk yok.")
         ollama.import_gguf(binary, record)
-    smoke_test(record, trust_model_code=options.trust_model_code, device=plan.device)
+    smoke_test(record, trust_model_code=options.trust_model_code, device=device)
     write_json(data_dir() / "models" / (record.name + ".json"), asdict(record))
     return record, artifact.path

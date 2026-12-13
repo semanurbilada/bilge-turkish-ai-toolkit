@@ -43,6 +43,17 @@ CUDA_HELP = (
 )
 
 
+def require_cuda() -> None:
+    try:
+        import torch
+    except (ImportError, OSError):
+        raise ToolkitError("PyTorch yüklenemedi. İzole ortamdaki CUDA paketini kontrol edin.") from None
+    if not torch.cuda.is_available():
+        raise ToolkitError(CUDA_HELP)
+    if not torch.cuda.is_bf16_supported():
+        raise ToolkitError("Seçilen CUDA cihazında PyTorch BF16 desteğini doğrulayamadı.")
+
+
 def verify_device(model, expected: str, torch) -> None:
     if model.device.type != expected:
         raise ToolkitError(f"Seçilen cihaz {expected}, modelin yüklendiği cihaz {model.device}.")
@@ -86,10 +97,8 @@ def load(record: Installed, *, trust_code: bool, device: str | None = None):
                     hint = " " + CUDA_HELP if hardware.cuda and not cuda else ""
                     raise ResourceError(" ".join(plan.reasons) + hint)
                 device = plan.device
-            if device == "cuda" and not cuda:
-                raise ToolkitError(CUDA_HELP)
-            if device == "cuda" and not torch.cuda.is_bf16_supported():
-                raise ToolkitError("Seçilen CUDA cihazında PyTorch BF16 desteğini doğrulayamadı.")
+            if device == "cuda":
+                require_cuda()
             dtype = torch.bfloat16 if device == "cuda" else torch.float32
             if embedding:
                 # Model kodu yalnızca incelenen yerel klasörden çözümlensin.

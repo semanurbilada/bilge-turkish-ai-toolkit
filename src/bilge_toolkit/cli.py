@@ -82,6 +82,16 @@ def value(item: object) -> str:
     return str(item)
 
 
+def command_path() -> str:
+    """Kurucunun oluşturduğu ortam etkinleştirilmeden de kullanılabilir."""
+    prefix = Path(sys.prefix)
+    if prefix.name in {".venv", ".venv-embedding", ".venv-research"} and prefix.parent == Path.cwd():
+        if sys.platform == "win32":
+            return rf".\{prefix.name}\Scripts\python.exe -X utf8 -m bilge_toolkit.cli"
+        return f"{prefix.name}/bin/bilge"
+    return "bilge"
+
+
 @app.command(cls=TurkishCommand)
 def doctor() -> None:
     """İşletim sistemini, donanımı ve yerel uygulamaları denetler."""
@@ -113,7 +123,7 @@ def models() -> None:
     table = Table()
     table.add_column("Model / anahtar", overflow="fold")
     table.add_column("Tür ve mimari")
-    table.add_column("Ağırlık erişimi / biçim")
+    table.add_column("Resmî ağırlık / biçim")
     table.add_column("Lisans")
     for model in catalog():
         status = "Resmî ağırlık adresi doğrulanmadı"
@@ -147,6 +157,8 @@ def show_decisions(selected: Decision | None, decisions: list[Decision], purpose
         if selected.community:
             console.print(f"Sabit sürüm {selected.community.url}")
             console.print("llama-bpe bazı kesme işaretli sözcükleri özgün modelden farklı bölebilir.")
+            if not selected.download:
+                console.print("Önbellekteki GGUF dosyasının bütünlüğü yeniden denetlenecek.")
         if selected.model.kind == "temel":
             console.print("Bu temel model verilen metni devam ettirir. Sohbet için eğitilmemiştir.")
         console.print(
@@ -160,7 +172,9 @@ def show_decisions(selected: Decision | None, decisions: list[Decision], purpose
             if selected.kv_cache:
                 detail += f" Hesaba katılan KV önbelleği {gib(selected.kv_cache)}."
             console.print(detail)
-            console.print(f"Seçim gerekçesi kullanım amacı ve RAM/VRAM bütçesi uyumlu ({selected.device}).")
+            device = {"cpu": "CPU", "cuda": "NVIDIA GPU", "cpu+gpu": "kısmi GPU aktarımı",
+                      "metal": "Metal, birleşik bellek"}[selected.device]
+            console.print(f"Kullanım amacı ve bellek bütçesi uyumlu. Tahmini çalışma cihazı {device}.")
             if selected.backend == "ollama":
                 console.print("Bellek dağılımını çalıştırma sırasında Ollama belirler.")
             elif selected.device == "cuda":
@@ -270,8 +284,7 @@ def setup(
                 console.print("Klasör doğrulanacak ve yerel Python arka ucuyla sınanacak.")
             else:
                 console.print(f"Resmî kaynak {selected.model.url}. Sabit revizyon indirilecek ve doğrulanacak.")
-                if not download_only:
-                    console.print("İsteğe bağlı Python arka ucuyla çalıştırma sınanacak.")
+                console.print("İsteğe bağlı Python arka ucuyla çalıştırma sınanacak.")
         if ui != "yok":
             console.print(ui_instructions(ui, None))
         return
@@ -287,9 +300,10 @@ def setup(
     if record:
         console.print(f"Çalıştırma testi başarılı. Kurulum adı {record.name}")
         trust = " --trust-model-code" if record.backend == "embedding" else ""
-        console.print(f'bilge run "Türkiye’nin başkenti" --model {record.name}{trust}')
-        console.print(f"bilge benchmark --model {record.name}{trust}")
-        console.print("bilge report")
+        command = command_path()
+        typer.echo(f'{command} run "Türkiye’nin başkenti" --model {record.name}{trust}')
+        typer.echo(f"{command} benchmark --model {record.name}{trust}")
+        typer.echo(f"{command} report")
         configure_ui(ui, record, hardware, confirm, console.print, allow_install=options.install_apps and not shared)
     else:
         console.print(f"Doğrulanan model yolu {path}")
