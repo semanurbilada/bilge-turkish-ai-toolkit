@@ -33,6 +33,7 @@ jobs:
           .venv/bin/python -m pip install '.[test]'
           .venv/bin/python -m pytest -q
           bash install.sh --auto --dry-run
+          .venv/bin/bilge setup --auto --purpose embedding --dry-run
       - name: Windows kurucusunu çalıştır
         if: runner.os == 'Windows'
         shell: pwsh
@@ -41,6 +42,16 @@ jobs:
           .venv\Scripts\python.exe -m pip install '.[test]'
           .venv\Scripts\python.exe -m pytest -q
           .\install.ps1 --auto --dry-run
+      - name: Windows PowerShell ile embedding planını denetle
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\install.ps1 --auto --purpose embedding --dry-run
+          .\.venv\Scripts\python.exe -X utf8 -m bilge_toolkit.cli doctor
+      - name: Komut İstemi üzerinden etkinleştirmeden çalıştır
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: .venv\Scripts\bilge.exe setup --auto --quantization Q4_K_M --dry-run
       - name: Linux geliştirme testlerini çalıştır
         if: runner.os == 'Linux'
         run: |

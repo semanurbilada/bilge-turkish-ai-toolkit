@@ -230,6 +230,7 @@ def test_benchmark_export(tmp_path, office, monkeypatch):
     monkeypatch.setattr(ollama, "unload", lambda *args: None)
     monkeypatch.setattr(ollama, "generate", lambda *args, **kwargs: {"text": "Deneme", "tokens_s": 5.0})
     monkeypatch.setattr(ollama, "allocated_vram", lambda *args, **kwargs: None)
+    monkeypatch.setattr(ollama, "placement", lambda name: {"cihaz": None, "gpu_oranı": None})
     record = Installed("test", "9b-base", "ollama", str(tmp_path), 512, 10, "a" * 64, None, "Q4_K_M", "test")
     result = benchmark.run(record, 2, trust_model_code=False)
     json_file, csv_file = benchmark.export(result, tmp_path)
