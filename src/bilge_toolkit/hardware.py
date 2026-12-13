@@ -41,18 +41,19 @@ class Hardware:
 
     @property
     def target_supported(self) -> bool:
+        # Windows sürümüne parantez içinde yapı numarası da eklenir.
+        major = self.version.strip().partition(" ")[0].partition(".")[0]
         if self.system == "Darwin":
-            major = self.version.partition(".")[0]
             return self.architecture in {"arm64", "x86_64"} and major.isdigit() and int(major) >= 14
         if self.system == "Windows":
-            return self.architecture == "x86_64" and self.version.split(".", 1)[0] in {"10", "11"}
+            return self.architecture.lower() in {"amd64", "x86_64", "x64"} and major in {"10", "11"}
         return False
 
 
 def command_output(*args: str, timeout: int = 12) -> str:
     try:
         completed = subprocess.run(args, capture_output=True, timeout=timeout, check=True)
-        return completed.stdout.decode("utf-8", errors="replace").strip()
+        return completed.stdout.decode("utf-8-sig", errors="replace").strip()
     except (OSError, subprocess.SubprocessError):
         return ""
 
@@ -105,10 +106,10 @@ def nvidia_gpus() -> tuple[GPU, ...]:
 def windows_info() -> tuple[str | None, tuple[GPU, ...]]:
     output = command_output(
         "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-        "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+        "$old=[Console]::OutputEncoding; try { [Console]::OutputEncoding=[Text.Encoding]::UTF8; "
         "@{cpu=(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name); "
         "gpu=@(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name)} "
-        "| ConvertTo-Json -Compress",
+        "| ConvertTo-Json -Compress } finally { [Console]::OutputEncoding=$old }",
     )
     try:
         payload = json.loads(output)

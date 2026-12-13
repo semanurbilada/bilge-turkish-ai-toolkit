@@ -33,26 +33,33 @@ for arg in "$@"; do
   esac
 done
 venv=".venv${extra:+-$extra}"
+toolkit_ready() {
+  "$venv/bin/python" -X utf8 -c 'import bilge_toolkit.cli' 2>/dev/null
+}
 if [[ $dry_run == 1 ]]; then
-  if [[ -x "$venv/bin/python" ]]; then
-    exec "$venv/bin/python" -m bilge_toolkit.cli setup "${args[@]}"
+  if toolkit_ready; then
+    exec "$venv/bin/python" -X utf8 -m bilge_toolkit.cli setup "${args[@]}"
   fi
   echo "Kurulum planı için önce bash install.sh --bootstrap-only komutunu çalıştırın."
   exit 0
 fi
 if [[ ! -x "$venv/bin/python" ]]; then
   python_bin=""
-  for candidate in python3.12 python3.13 python3.11 python3.10 python3.14 python3; do
+  for candidate in python3.12 python3.13 python3.11 python3.10 python3.14 python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
     if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(not ((3, 10) <= sys.version_info[:2] < (3, 15)))' 2>/dev/null; then
       python_bin="$(command -v "$candidate")"
       break
     fi
   done
-  if [[ -z "$python_bin" && -t 0 ]] && command -v brew >/dev/null 2>&1; then
+  brew_bin="$(command -v brew || true)"
+  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -z "$brew_bin" && -x "$candidate" ]]; then brew_bin="$candidate"; fi
+  done
+  if [[ -z "$python_bin" && -t 0 && -n "$brew_bin" ]]; then
     read -r -p "Homebrew ile Python 3.12 kurulsun mu? [e/h] " answer
     if [[ "$answer" == e || "$answer" == E ]]; then
-      brew install python@3.12
-      python_bin="$(brew --prefix python@3.12)/bin/python3.12"
+      "$brew_bin" install python@3.12
+      python_bin="$("$brew_bin" --prefix python@3.12)/bin/python3.12"
     fi
   fi
   if [[ -z "$python_bin" ]]; then
@@ -66,20 +73,21 @@ installed_fingerprint=""
 if [[ -f "$venv/.bilge-paket" ]]; then
   installed_fingerprint="$(cat "$venv/.bilge-paket")"
 fi
-if [[ "$installed_fingerprint" != "$fingerprint" ]] || ! "$venv/bin/python" -c 'import bilge_toolkit' 2>/dev/null; then
+if [[ "$installed_fingerprint" != "$fingerprint" ]] || ! toolkit_ready; then
   package_args=(--disable-pip-version-check)
   if [[ -n "${BILGE_WHEELHOUSE:-}" ]]; then
     package_args+=(--no-index --find-links "$BILGE_WHEELHOUSE")
   fi
   echo "Araç takımı izole Python ortamına kuruluyor."
-  "$venv/bin/python" -m pip install "${package_args[@]}" -e ".${extra:+[$extra]}"
+  if ! "$venv/bin/python" -X utf8 -m pip install "${package_args[@]}" -e ".${extra:+[$extra]}" || ! toolkit_ready; then
+    echo "Araç takımı başlatılamadı. Python sürümünü ve paket erişimini denetleyip bash install.sh --bootstrap-only komutunu tekrar çalıştırın." >&2
+    exit 1
+  fi
   echo "$fingerprint" > "$venv/.bilge-paket"
 fi
-if [[ $bootstrap == 1 ]]; then
-  echo "Hazır. Komut yolu $venv/bin/bilge"
-  exit 0
-fi
+echo "Hazır. Proje klasöründe ortamı etkinleştirmeden $venv/bin/bilge doctor çalıştırabilirsiniz."
+if [[ $bootstrap == 1 ]]; then exit 0; fi
 if [[ ${#args[@]} -gt 0 ]]; then
-  exec "$venv/bin/python" -m bilge_toolkit.cli setup "${args[@]}"
+  exec "$venv/bin/python" -X utf8 -m bilge_toolkit.cli setup "${args[@]}"
 fi
-exec "$venv/bin/python" -m bilge_toolkit.cli setup
+exec "$venv/bin/python" -X utf8 -m bilge_toolkit.cli setup

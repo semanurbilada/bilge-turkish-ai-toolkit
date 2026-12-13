@@ -93,7 +93,7 @@ def doctor() -> None:
         "Fiziksel / mantıksal çekirdek": f"{value(h.physical_cores)} / {value(h.logical_cores)}",
         "Toplam / kullanılabilir RAM": f"{gib(h.ram_total)} / {gib(h.ram_available)}",
         "Birleşik bellek": gib(h.unified_memory),
-        "CUDA / Metal": f"{value(h.cuda)} / {value(h.metal)}",
+        "NVIDIA sürücüsü / Metal": f"{value(h.cuda)} / {value(h.metal)}",
         "Veri biriminde boş disk": gib(h.disk_available), "Python": h.python,
     }
     for key, entry in rows.items():
@@ -346,7 +346,7 @@ def report(
 def main() -> None:
     if sys.platform == "win32":
         # PowerShell ve CI, yönlendirilen Python çıktısını da UTF-8 olarak alır.
-        for stream in (sys.stdout, sys.stderr):
+        for stream in (sys.stdin, sys.stdout, sys.stderr):
             if hasattr(stream, "reconfigure"):
                 stream.reconfigure(encoding="utf-8")
     try:
