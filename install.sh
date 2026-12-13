@@ -49,7 +49,7 @@ if [[ ! -x "$venv/bin/python" ]]; then
     fi
   done
   if [[ -z "$python_bin" && -t 0 ]] && command -v brew >/dev/null 2>&1; then
-    read -r -p "Homebrew ile Python 3.12 kurulsun mu? [e/H] " answer
+    read -r -p "Homebrew ile Python 3.12 kurulsun mu? [e/h] " answer
     if [[ "$answer" == e || "$answer" == E ]]; then
       brew install python@3.12
       python_bin="$(brew --prefix python@3.12)/bin/python3.12"

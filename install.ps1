@@ -55,7 +55,7 @@ try {
     if (-not (Test-Path -LiteralPath $venvPython)) {
         $base = @(Find-ToolkitPython)
         if ($base.Count -eq 0 -and -not [Console]::IsInputRedirected -and (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
-            if ((Read-Host 'WinGet ile kullanıcı hesabına Python 3.12 kurulsun mu? [e/H]') -eq 'e') {
+            if ((Read-Host 'WinGet ile kullanıcı hesabına Python 3.12 kurulsun mu? [e/h]') -eq 'e') {
                 & winget.exe install --id Python.Python.3.12 --exact --source winget --scope user
                 if ($LASTEXITCODE -ne 0) { throw 'Python kurulamadı.' }
                 $base = @(Find-ToolkitPython)
