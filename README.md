@@ -25,13 +25,15 @@ TÜBİTAK BİLGEM tarafından yayımlanan Bilge Türkçe yapay zekâ modelleri i
 > TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir.
 > Model ağırlıkları kendi lisans koşullarına tabidir.
 
+**[İlk gerçek ölçümler](docs/sonuclar/README.md)** · Linux CPU üzerinde iki Bilge-9B-base türevi metin üretti. Bilge-embedding-1B türevi 2048 boyutlu vektörler üretti. Windows ve macOS için model çalıştırma testleri bekleniyor.
+
 ## Özellikler
 
 - Otomatik CPU, GPU, RAM, VRAM ve disk analizi
 - Donanıma ve kullanım amacına göre model önerisi
 - Açıklanabilir model seçim mekanizması
 - macOS ve Windows kurulum betikleri
-- Hugging Face model erişimi
+- Hesapsız GGUF kurulumu ve erişim onaylı resmî Hugging Face modelleri
 - Yerel ve kurum içi model kurulumu
 - Ollama entegrasyonu
 - Chatbox AI ve LM Studio bağlantı desteği
@@ -44,7 +46,7 @@ TÜBİTAK BİLGEM tarafından yayımlanan Bilge Türkçe yapay zekâ modelleri i
 | --- | --- | --- |
 | macOS 14+ | Apple Silicon | İlk CLI testleri başarılı |
 | macOS 14+ | Intel x64 | Fiziksel cihaz testi bekliyor |
-| Windows 10 | x64 | Fiziksel cihaz testi bekliyor |
+| Windows 10 | x64 | İlk CLI ve sanal ortam testleri başarılı. Düzeltilen sürüm tespitinin cihazda tekrarı bekleniyor |
 | Windows 11 | x64 | Fiziksel cihaz testi bekliyor |
 
 ## 1. Başlangıç
@@ -58,55 +60,35 @@ cd bilge-turkish-ai-toolkit
 
 Alternatif olarak repository'yi ZIP formatında indirip çıkarabilirsiniz.
 
+### İlk kurulum
+
+[Kurulum kılavuzu](docs/kurulum.md) Windows PowerShell, CMD ve macOS için sıralı komutlar içerir. Mevcut depoyu güncellemek için yerel değişikliklerinizi kaydettikten sonra `git pull --ff-only` çalıştırın.
+
 ### macOS
 
-Etkileşimli kurulum:
-
 ```bash
-bash install.sh
-```
-
-Yalnızca araç takımını kurmak için:
-
-```bash
-bash install.sh --bootstrap-only
-```
-
-Python sanal ortamını etkinleştirin:
-
-```bash
-source .venv/bin/activate
+bash install.sh --auto --context 512
+.venv/bin/bilge run "Türkçenin zengin söz varlığı" --model 9b-base
+.venv/bin/bilge benchmark --model 9b-base --repetitions 2
+.venv/bin/bilge report
 ```
 
 ### Windows PowerShell
 
-Etkileşimli kurulum:
-
 ```powershell
-powershell -NoProfile -File .\install.ps1
+.\install.ps1 --auto --context 512
+.\.venv\Scripts\bilge.exe run "Türkçenin zengin söz varlığı" --model 9b-base
+.\.venv\Scripts\bilge.exe benchmark --model 9b-base --repetitions 2
+.\.venv\Scripts\bilge.exe report
 ```
 
-Yalnızca araç takımını kurmak için:
+PowerShell betiği engellenirse sistem ilkesini değiştirmeden [Python ile kurulum adımlarını](docs/kurulum.md#windows-1011-x64-ve-rtx-3060) uygulayın. Yalnızca araç takımını kurmak için betiğe `--bootstrap-only` verin. Parametresiz başlatırsanız araç kullanım amacınızı sorar.
 
-```powershell
-powershell -NoProfile -File .\install.ps1 --bootstrap-only
-```
-
-Python sanal ortamını etkinleştirin:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Kurulum aracı izole bir Python ortamı oluşturur, bilgisayarın donanım özelliklerini inceler ve kullanım amacına uygun modelleri değerlendirir.
-
-Model indirme, kurulum ve gerekli ilave uygulamalar için kullanıcı onayı alınır.
-
-[Detaylı kurulum kılavuzu](docs/kurulum.md)
+**Model kurulumu için** planı inceleyin, [model koşullarını](docs/kaynaklar.md) okuyun ve kabul ediyorsanız onaylayın. Yetersiz kaynak bildirimi alırsanız çalıştırma adımlarına geçmeden önce `doctor` çıktısını kontrol edin. Q4_K_M için yaklaşık 11,30 GiB, küçük embedding modeli için 2,55 GiB boş disk ve uygulamalar için ek alan gerekir.
 
 ## 2. Sistem ve Model Analizi
 
-Kurulum tamamlandıktan ve sanal ortam etkinleştirildikten sonra:
+Aşağıdaki örneklerde `bilge` yerine macOS'ta `.venv/bin/bilge`, Windows'ta `.\.venv\Scripts\bilge.exe` kullanabilirsiniz. Ortamı etkinleştirmek isteğe bağlıdır.
 
 ```bash
 bilge --help
@@ -126,10 +108,10 @@ Herhangi bir model indirmeden kurulum simülasyonu:
 bilge setup --auto --dry-run
 ```
 
-Belirli bir model için kurulum simülasyonu:
+Hesapsız Q4_K_M sürümünün kaynak tahmini
 
 ```bash
-bilge setup --model 9b-base --purpose metin --dry-run
+bilge setup --model 9b-base --quantization Q4_K_M --dry-run
 ```
 
 > [!TIP]
@@ -143,7 +125,17 @@ Donanıma uygun otomatik model kurulumu:
 bilge setup --auto
 ```
 
-Araç takımı model seçiminde kullanılabilir RAM, VRAM, disk alanı, model formatı ve kullanım amacını dikkate alır.
+Metin için önce AKYWorks Q4_K_M, daha düşük kaynaklar için risorc Q3_K_M ve Q3_K_S değerlendirilir. Bu topluluk dağıtımları Hugging Face hesabı gerektirmez. Araç sabit bir revizyondan kişisel token göndermeden indirir, dosya boyutunu, GGUF başlığını ve SHA-256 özetini denetler. Ollama ile gerçek çıktı alındığında kurulum kaydedilir. Bu sürümlerin `llama-bpe` kuralı kesme işaretli bazı sözcükleri farklı bölebilir.
+
+Hesapsız embedding kurulumu ve denemesi
+
+```bash
+bilge setup --auto --purpose embedding --context 512
+bilge run "Ankara bir başkenttir." --model embedding-1b --quantization Q4_K_M
+bilge benchmark --model embedding-1b --quantization Q4_K_M
+```
+
+Bu seçenek Ollama ile vektör üretir. `--model embedding-1b` veya `--model 9b-base` tek başına erişim onaylı resmî BF16 sürümünü seçer. Resmî embedding için özel Python kodunu incelemek ve `--trust-model-code` ile izin vermek gerekir. Hesapsız çeviri ve sohbet kurulumu henüz sağlanmıyor. [Kaynak denetimi ve dağıtım farkları](docs/kaynaklar.md)
 
 Uygun model bulunamadığında kurulum yapılmaz ve kullanıcıya gerekçeleri gösterilir.
 
@@ -226,7 +218,7 @@ Grafik arayüz kullanımı isteğe bağlıdır. Otomatik yapılandırmanın dest
 Kurulmuş ve çalışır durumdaki bir model için:
 
 ```bash
-bilge benchmark --model 9b-base
+bilge benchmark --model 9b-base --quantization Q4_K_M --repetitions 2
 ```
 
 Kaydedilen sonuçları özetlemek için:
@@ -248,7 +240,9 @@ Benchmark kapsamında model türüne ve inference backend'ine bağlı olarak aş
 - Embedding throughput
 - Cosine similarity
 
-Sonuçlar JSON ve CSV formatlarında kaydedilir.
+Sonuçlar JSON ve UTF-8 CSV dosyalarına kaydedilir. Soğuk ve sıcak istekler, kısa ve orta girdiler ayrı özetlenir. İsteğe bağlı `--warmup 1` bir ölçüm dışı tur ekler. Bu kısa testler yerel çıkarım hızını ve çalışabilirliği değerlendirir. Dil kalitesi veya MLPerf sertifikası ölçülmez.
+
+[İlk ölçümlerin ham dosyaları](docs/sonuclar/README.md) · [Q3–Q8 karşılaştırma komutları](docs/kurulum.md#9b-sürümlerini-karşılaştırma)
 
 Ölçülemeyen değerler gerçek ölçüm gibi raporlanmaz.
 
@@ -287,21 +281,23 @@ Sonuçlar JSON ve CSV formatlarında kaydedilir.
 
 Kurulum simülasyonunda yetersiz kullanılabilir RAM ve disk alanı nedeniyle uygun olmayan BF16 model kurulumu önerilmemiştir.
 
-### Birim Testleri
+### Windows ve birim testleri
 
-| Metrik | Sonuç |
-| --- | --- |
-| Toplam test | 14 |
-| Başarılı | 14 |
-| Başarısız | 0 |
-| Bağımlılık uyarısı | 2 |
-| Test süresi | 0.44 saniye |
+Windows 10 x64 build 19045, Ryzen 5 5600, RTX 3060 12 GiB ve 15,92 GiB RAM üzerinde Python 3.12.8 sanal ortamı, öneri ve donanım kontrolleri çalıştı. İlk testte yanlış görünen platform desteği için Windows 10 ve 11 regresyon testleri eklendi.
 
-İlk testler Python 3.13.12 kullanılan Miniconda ortamında gerçekleştirilmiştir. İzole sanal ortam doğrulaması ayrıca yapılacaktır.
-
-Bu sonuçlar CLI ve birim testlerini temsil etmektedir. Gerçek model inference veya performans benchmark sonuçları değildir.
+İlk fiziksel cihaz denemelerinde macOS ve Windows üzerinde 14 test geçti. 13 Aralık 2026'da Linux geliştirme ortamında genişletilmiş 33 hızlı test geçti. Otomatik testler gerçek model indirmez.
 
 ### Model Performans Sonuçları
+
+Linux CPU üzerinde Ollama 0.40.22 ile 512 token bağlamda alınan ilk sonuçlar aşağıdadır. 9B hızları orta uzunlukta iki sıcak isteğin, embedding hızı üç metinlik iki sıcak grubun medyanıdır. Farklı dağıtımlar, önbellek ve bellek baskısı süreleri etkiler.
+
+| Topluluk modeli | Sıcak hız | Örneklenen en yüksek RSS | Rapor |
+| --- | ---: | ---: | --- |
+| AKYWorks 9B Q4_K_M | 1,15 token/sn | 5,20 GiB | [JSON](docs/sonuclar/9b-base-q4_k_m.json) |
+| risorc 9B Q3_K_S | 1,73 token/sn | 4,02 GiB | [JSON](docs/sonuclar/9b-base-q3_k_s.json) |
+| risorc embedding 1B Q4_K_M | 3,63 metin/sn | 1,31 GiB | [JSON](docs/sonuclar/embedding-1b-q4_k_m.json) |
+
+Fiziksel cihazlarda doğrulama durumu
 
 | Cihaz | RAM | Model | Quantization | Backend | Tokens/s |
 | --- | --- | --- | --- | --- | --- |
@@ -399,10 +395,10 @@ python -m pytest -q
 - [x] Yerel ve kurum içi kurulum altyapısı
 - [x] Benchmark ve raporlama altyapısı
 - [x] İlk Apple Silicon CLI doğrulaması
-- [ ] İzole Python ortamı doğrulaması
-- [ ] Gerçek Bilge model inference testleri
-- [ ] Windows fiziksel cihaz testleri
-- [ ] Quantized model uyumluluk doğrulaması
+- [x] Windows üzerinde izole Python ortamı doğrulaması
+- [x] Linux CPU üzerinde 9B ve embedding 1B topluluk sürümlerinin gerçek çıkarım testleri
+- [ ] Windows ve macOS üzerinde model çalıştırma ve hız ölçümü
+- [ ] Q3_K_M, Q5_K_M, Q6_K ve Q8_0 ile ek çalışma testleri
 - [ ] Chatbox AI ve LM Studio uçtan uca testleri
 - [ ] Karşılaştırmalı benchmark sonuçları
 - [ ] İlk kararlı sürüm

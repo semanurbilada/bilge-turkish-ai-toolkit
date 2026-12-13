@@ -1,6 +1,6 @@
 # Model kayıtları ve lisanslar
 
-Doğrulama 11 Aralık 2026 tarihinde TÜBİTAK model sayfası, Hugging Face kuruluş listesi ve model kartları üzerinden yapıldı. TÜBİTAK sayfasındaki duyuru ve ağırlık erişim durumları farklı zamanlarda güncellenebilir. Kurulum için modelin kendi ağırlık deposu ve erişim ekranı esas alınır. [TÜBİTAK açık model kataloğu](https://bilge.gov.tr/acik-modellerimiz/) · [BİLGEM Hugging Face koleksiyonu](https://huggingface.co/collections/BILGEM-AI/bilge)
+Doğrulama 13 Aralık 2026 tarihinde TÜBİTAK model sayfası, Hugging Face kuruluş listesi ve model kartları üzerinden yapıldı. TÜBİTAK sayfasındaki duyuru ve ağırlık erişim durumları farklı zamanlarda güncellenebilir. Kurulum için modelin kendi ağırlık deposu ve erişim ekranı esas alınır. [TÜBİTAK açık model kataloğu](https://bilge.gov.tr/acik-modellerimiz/) · [BİLGEM Hugging Face koleksiyonu](https://huggingface.co/collections/BILGEM-AI/bilge)
 
 | Model | Parametre ve mimari | Tür ve kullanım | Resmî ağırlık, erişim ve motor | BF16 asgari / önerilen GPU VRAM |
 | --- | --- | --- | --- | --- |
@@ -10,7 +10,21 @@ Doğrulama 11 Aralık 2026 tarihinde TÜBİTAK model sayfası, Hugging Face kuru
 | Bilge-gemma3-27B-translate | ~27 milyar, Gemma 3 | İngilizce–Türkçe ve Türkçe–İngilizce çeviri | [Resmî HF deposu](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate), erişim onaylı BF16 Safetensors. Model kartı Transformers gösterir. | 80 / 96+ GB |
 | Bilge-gemma3-27B-it | ~27 milyar, Gemma 3 | Komut takibi ve sohbet | Ağırlık deposu doğrulanmadı. Kurulabilir seçenekler arasında yer almaz. | 80 / 96+ GB |
 
-GPU VRAM sütunu üreticinin BF16 değerleridir. CPU, Apple birleşik bellek ve GGUF için CLI, ağırlık ve bağlama göre ayrı tahmin yapar. Üç resmî ağırlık deposunda Safetensors BF16 doğrulandı. Lisansı, tam kaynağı ve uyumluluğu denetlenmiş bir resmî veya topluluk GGUF, MLX ya da başka bir nicemlenmiş sürüm bu sürümün indirme listesine alınmadı. Yerel GGUF kullanıcı kaynağı olarak gösterilir. Dosya başlığı biçim ve mimariyi, beklenen SHA-256 ise dosya bütünlüğünü doğrular. Dosyanın kökeni dağıtımcı belgeleriyle doğrulanır.
+GPU VRAM sütunu üreticinin BF16 değerleridir. CPU, Apple birleşik bellek ve GGUF için CLI, ağırlık ve bağlama göre ayrı tahmin yapar. Üç resmî ağırlık deposunda Safetensors BF16 doğrulandı. [Topluluk kataloğunda](kaynaklar.md) Ollama için hesapsız 9B metin ve 1B embedding GGUF türevleri bulunuyor. Resmî BF16 modelleri açıkça seçmek için `--model` kullanın. Topluluk sürümünü seçmek için `--auto` veya `--model` ile birlikte `--quantization` kullanın. Yerel GGUF kullanıcı kaynağı olarak gösterilir. Dosya başlığı biçim ve mimariyi, beklenen SHA-256 ise dosya bütünlüğünü doğrular. Dosyanın kökeni dağıtımcı belgeleriyle doğrulanır.
+
+## Bellek ve disk tahminleri
+
+9B için varsayılan 2048 token bağlamda KV önbelleği yaklaşık 0,28 GiB'dir. Dosyadaki 36 katman, 8 KV başı, başına 128 boyut ve iki baytlık anahtar ve değerler üzerinden token başına 144 KiB hesaplanır. GGUF bütçesi bu değere dosya boyutunu ve 1 GiB çalışma payını ekler. NVIDIA kartında tam yükleme veya bellek elveriyorsa kısmi aktarım tahmin edilir. Gerçek dağılımı Ollama belirler. Apple Silicon'da aynı bellek CPU ve GPU için bir kez sayılır.
+
+| Model | İndirme | İlk kurulumda disk | CPU veya birleşik bellek |
+| --- | ---: | ---: | ---: |
+| 9B Q4_K_M | 5,15 GiB | 11,30 GiB | 6,43 GiB |
+| 9B Q3_K_S | 3,84 GiB | 8,67 GiB | 5,12 GiB |
+| Embedding 1B Q4_K_M | 0,77 GiB | 2,55 GiB | 1,92 GiB |
+
+Bunlar planlama tahminleridir. Disk hesabı indirmeyi, Ollama kopyasını ve 1 GiB payı içerir. Python ortamı, uygulama kurulumu ve LM Studio kopyası ek yer gerektirebilir. Önbellekteki aynı boyutlu dosya yeniden indirme hesabından çıkarılır ve çalıştırmadan önce özeti tekrar denetlenir. 8 GiB toplam RAM tek başına yeterlilik göstermez.
+
+Resmî 9B için görülen yaklaşık 37,08 GiB, CPU üzerinde FP32 yükleme tahminidir. BF16 GPU hesabında üreticinin alt sınırı ve bağlama göre bellek bütçesinin büyük olanı kullanılır. NVIDIA sürücüsü bulunması, PyTorch'un CUDA ve BF16 desteğini kanıtlamaz. RTX 3060 için ilk denemede 9B GGUF önerilir.
 
 ## Lisans, nicemleme ve kurum içi kullanım
 

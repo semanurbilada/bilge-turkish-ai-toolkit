@@ -1,0 +1,321 @@
+{
+  "tarih_utc": "2026-12-13T14:43:44.535440+00:00",
+  "durum": "başarılı",
+  "hata": null,
+  "araç_sürümü": "0.1.0",
+  "test_girdisi_sürümü": 2,
+  "test_girdileri": [
+    "Türkiye’nin başkenti",
+    "Bir mahalle kütüphanesinde çocuklar, öğrenciler ve emekliler aynı okuma salonunu paylaşıyor. Gönüllüler kitapları konularına göre düzenlemek, az kullanılan rafları yenilemek ve hafta sonları okuma günleri başlatmak istiyor. İlk toplantıda alınan karara göre"
+  ],
+  "model": "Bilge-9B-base",
+  "kurulum": "toolkit-bilge-9b-base-4983512717e48953-512",
+  "arka_uç": "ollama",
+  "kaynak": "Topluluk • risorc/risorc-Bilge-9B-GGUF-stock",
+  "görev": "temel",
+  "arka_uç_sürümü": "0.40.22",
+  "revizyon": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+  "sha256": "4983512717e48953bb1c30e3191238d98a374b0ffdfaa9d8cf300886132e7e07",
+  "nicemleme": "Q3_K_S",
+  "model_bayt": 4117930496,
+  "bağlam": 512,
+  "tekrar_sayısı": 2,
+  "ısınma_turu": 0,
+  "tamamlanan_ısınma": 0,
+  "ilk_yükleme_s": 4.210561425,
+  "parti_boyutu": 1,
+  "cihaz": "CPU",
+  "gpu_oranı": 0.0,
+  "çıktı_token_sınırı": 48,
+  "seed": 42,
+  "üretim_ayarları": {
+    "num_ctx": 512,
+    "use_mmap": true,
+    "num_batch": 64,
+    "num_predict": 48,
+    "temperature": 0,
+    "seed": 42,
+    "raw": true
+  },
+  "embedding_ayarları": null,
+  "örneklenen_en_yüksek_ram_bayt": 4316991488,
+  "örneklenen_en_yüksek_vram_bayt": null,
+  "ollama_ayrılan_vram_bayt": 0,
+  "donanım": {
+    "işletim_sistemi": "Linux",
+    "sürüm": "6.8.0-1070-azure",
+    "işlemci": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "mimari": "x86_64",
+    "fiziksel_çekirdek": 1,
+    "mantıksal_çekirdek": 2,
+    "toplam_ram_bayt": 8327024640,
+    "başlangıç_boş_ram_bayt": 5699002368,
+    "birleşik_bellek_bayt": null,
+    "gpu": [],
+    "nvidia_sürücüsü": null,
+    "metal": null,
+    "python": "3.14.2"
+  },
+  "ölçümler": [
+    {
+      "tekrar": 1,
+      "girdi": 1,
+      "profil": "kısa",
+      "durum": "başarılı",
+      "aşama": "soğuk",
+      "girdi_token": 4,
+      "önbellekteki_token": 0,
+      "çıktı_token": 48,
+      "üretim_s": 30.460559,
+      "model_yükleme_s": 4.210561425,
+      "ilk_token_s": 6.067960273000608,
+      "token_saniye": 1.5758082443595338,
+      "girdi_işleme_s": 1.855265,
+      "girdi_hazırlama_s": null,
+      "toplam_çalıştırma_s": 36.528081372,
+      "istemci_toplam_s": 36.52869429200018
+    },
+    {
+      "tekrar": 1,
+      "girdi": 2,
+      "profil": "orta",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "girdi_token": 41,
+      "önbellekteki_token": 1,
+      "çıktı_token": 27,
+      "üretim_s": 15.574901,
+      "model_yükleme_s": 0.000701446,
+      "ilk_token_s": 6.514924705999874,
+      "token_saniye": 1.7335583706117939,
+      "girdi_işleme_s": 6.50834,
+      "girdi_hazırlama_s": null,
+      "toplam_çalıştırma_s": 22.089328047,
+      "istemci_toplam_s": 22.089951275000203
+    },
+    {
+      "tekrar": 2,
+      "girdi": 1,
+      "profil": "kısa",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "girdi_token": 4,
+      "önbellekteki_token": 1,
+      "çıktı_token": 48,
+      "üretim_s": 27.961038,
+      "model_yükleme_s": 0.000625821,
+      "ilk_token_s": 1.4094807940000464,
+      "token_saniye": 1.7166744668062752,
+      "girdi_işleme_s": 1.40226,
+      "girdi_hazırlama_s": null,
+      "toplam_çalıştırma_s": 29.370415019,
+      "istemci_toplam_s": 29.371198230999653
+    },
+    {
+      "tekrar": 2,
+      "girdi": 2,
+      "profil": "orta",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "girdi_token": 41,
+      "önbellekteki_token": 40,
+      "çıktı_token": 48,
+      "üretim_s": 27.844069,
+      "model_yükleme_s": 0.000952862,
+      "ilk_token_s": 0.6378302679995613,
+      "token_saniye": 1.7238859737059262,
+      "girdi_işleme_s": 0.632069,
+      "girdi_hazırlama_s": null,
+      "toplam_çalıştırma_s": 28.48143303,
+      "istemci_toplam_s": 28.48212198300007
+    }
+  ],
+  "istatistikler": {
+    "soğuk/kısa": {
+      "girdi_token": {
+        "adet": 1,
+        "medyan": 4,
+        "ortalama": 4.0,
+        "standart_sapma": 0.0
+      },
+      "önbellekteki_token": {
+        "adet": 1,
+        "medyan": 0,
+        "ortalama": 0.0,
+        "standart_sapma": 0.0
+      },
+      "çıktı_token": {
+        "adet": 1,
+        "medyan": 48,
+        "ortalama": 48.0,
+        "standart_sapma": 0.0
+      },
+      "üretim_s": {
+        "adet": 1,
+        "medyan": 30.460559,
+        "ortalama": 30.460559,
+        "standart_sapma": 0.0
+      },
+      "model_yükleme_s": {
+        "adet": 1,
+        "medyan": 4.210561425,
+        "ortalama": 4.210561425,
+        "standart_sapma": 0.0
+      },
+      "ilk_token_s": {
+        "adet": 1,
+        "medyan": 6.067960273000608,
+        "ortalama": 6.067960273000608,
+        "standart_sapma": 0.0
+      },
+      "token_saniye": {
+        "adet": 1,
+        "medyan": 1.5758082443595338,
+        "ortalama": 1.5758082443595338,
+        "standart_sapma": 0.0
+      },
+      "girdi_işleme_s": {
+        "adet": 1,
+        "medyan": 1.855265,
+        "ortalama": 1.855265,
+        "standart_sapma": 0.0
+      },
+      "toplam_çalıştırma_s": {
+        "adet": 1,
+        "medyan": 36.528081372,
+        "ortalama": 36.528081372,
+        "standart_sapma": 0.0
+      },
+      "istemci_toplam_s": {
+        "adet": 1,
+        "medyan": 36.52869429200018,
+        "ortalama": 36.52869429200018,
+        "standart_sapma": 0.0
+      }
+    },
+    "sıcak/orta": {
+      "girdi_token": {
+        "adet": 2,
+        "medyan": 41.0,
+        "ortalama": 41.0,
+        "standart_sapma": 0.0
+      },
+      "önbellekteki_token": {
+        "adet": 2,
+        "medyan": 20.5,
+        "ortalama": 20.5,
+        "standart_sapma": 19.5
+      },
+      "çıktı_token": {
+        "adet": 2,
+        "medyan": 37.5,
+        "ortalama": 37.5,
+        "standart_sapma": 10.5
+      },
+      "üretim_s": {
+        "adet": 2,
+        "medyan": 21.709485,
+        "ortalama": 21.709485,
+        "standart_sapma": 6.134584
+      },
+      "model_yükleme_s": {
+        "adet": 2,
+        "medyan": 0.000827154,
+        "ortalama": 0.000827154,
+        "standart_sapma": 0.00012570799999999998
+      },
+      "ilk_token_s": {
+        "adet": 2,
+        "medyan": 3.576377486999718,
+        "ortalama": 3.576377486999718,
+        "standart_sapma": 2.9385472190001565
+      },
+      "token_saniye": {
+        "adet": 2,
+        "medyan": 1.72872217215886,
+        "ortalama": 1.72872217215886,
+        "standart_sapma": 0.004836198452933815
+      },
+      "girdi_işleme_s": {
+        "adet": 2,
+        "medyan": 3.5702045,
+        "ortalama": 3.5702045,
+        "standart_sapma": 2.9381354999999996
+      },
+      "toplam_çalıştırma_s": {
+        "adet": 2,
+        "medyan": 25.2853805385,
+        "ortalama": 25.2853805385,
+        "standart_sapma": 3.1960524915000015
+      },
+      "istemci_toplam_s": {
+        "adet": 2,
+        "medyan": 25.286036629000137,
+        "ortalama": 25.286036629000137,
+        "standart_sapma": 3.1960853539999334
+      }
+    },
+    "sıcak/kısa": {
+      "girdi_token": {
+        "adet": 1,
+        "medyan": 4,
+        "ortalama": 4.0,
+        "standart_sapma": 0.0
+      },
+      "önbellekteki_token": {
+        "adet": 1,
+        "medyan": 1,
+        "ortalama": 1.0,
+        "standart_sapma": 0.0
+      },
+      "çıktı_token": {
+        "adet": 1,
+        "medyan": 48,
+        "ortalama": 48.0,
+        "standart_sapma": 0.0
+      },
+      "üretim_s": {
+        "adet": 1,
+        "medyan": 27.961038,
+        "ortalama": 27.961038,
+        "standart_sapma": 0.0
+      },
+      "model_yükleme_s": {
+        "adet": 1,
+        "medyan": 0.000625821,
+        "ortalama": 0.000625821,
+        "standart_sapma": 0.0
+      },
+      "ilk_token_s": {
+        "adet": 1,
+        "medyan": 1.4094807940000464,
+        "ortalama": 1.4094807940000464,
+        "standart_sapma": 0.0
+      },
+      "token_saniye": {
+        "adet": 1,
+        "medyan": 1.7166744668062752,
+        "ortalama": 1.7166744668062752,
+        "standart_sapma": 0.0
+      },
+      "girdi_işleme_s": {
+        "adet": 1,
+        "medyan": 1.40226,
+        "ortalama": 1.40226,
+        "standart_sapma": 0.0
+      },
+      "toplam_çalıştırma_s": {
+        "adet": 1,
+        "medyan": 29.370415019,
+        "ortalama": 29.370415019,
+        "standart_sapma": 0.0
+      },
+      "istemci_toplam_s": {
+        "adet": 1,
+        "medyan": 29.371198230999653,
+        "ortalama": 29.371198230999653,
+        "standart_sapma": 0.0
+      }
+    }
+  }
+}
