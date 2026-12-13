@@ -154,7 +154,7 @@ def detect(disk_path: Path | None = None) -> Hardware:
         gpus += tuple(device for device in other_devices
                       if not (cuda and "nvidia" in device.name.lower()))
         version = f"{platform.release()} ({platform.version()})"
-    elif system == "Linux" and not cpu:
+    elif system == "Linux" and (not cpu or cpu.lower() == machine):
         try:
             cpu = next(line.partition(":")[2].strip() for line in
                        Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name"))

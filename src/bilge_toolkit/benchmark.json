@@ -1,18 +1,18 @@
 {
-  "sürüm": 1,
+  "sürüm": 2,
   "çıktı_token_sınırı": 48,
-  "metin": [
-    "Türkiye’nin başkenti",
-    "Bir kütüphanede kitapların düzenlenmesi için"
-  ],
-  "çeviri": [
-    "Ankara’da bugün hava açık ve serin.",
-    "Toplantı yarın sabah saat dokuzda başlayacak."
-  ],
-  "sohbet": [
-    "Bir iş gününü planlamak için üç kısa öneri yaz.",
-    "Bir kütüphanenin mahalleye katkısını Türkçe açıkla."
-  ],
+  "metin": {
+    "kısa": "Türkiye’nin başkenti",
+    "orta": "Bir mahalle kütüphanesinde çocuklar, öğrenciler ve emekliler aynı okuma salonunu paylaşıyor. Gönüllüler kitapları konularına göre düzenlemek, az kullanılan rafları yenilemek ve hafta sonları okuma günleri başlatmak istiyor. İlk toplantıda alınan karara göre"
+  },
+  "çeviri": {
+    "kısa": "Ankara’da bugün hava açık ve serin.",
+    "orta": "Yarın sabah istasyonda buluşacağız. Biletlerimizi aldıktan sonra eski şehir merkezini gezip nehir kıyısında öğle yemeği yiyeceğiz. Hava yağmurlu olursa önce müzeye gideceğiz."
+  },
+  "sohbet": {
+    "kısa": "Bir iş gününü planlamak için üç kısa öneri yaz.",
+    "orta": "Mahallemizde yeni bir kütüphane açıldı. Okuldan çıkan öğrenciler burada ders çalışmak, aileler ise küçük çocuklarla kitap okumak istiyor. Her iki grubun da rahat edebilmesi için salon düzeni ve açılış saatleri hakkında iki kısa öneri yaz."
+  },
   "embedding": [
     "Ankara, Türkiye’nin başkentidir.",
     "Türkiye’nin başkenti Ankara’dır.",

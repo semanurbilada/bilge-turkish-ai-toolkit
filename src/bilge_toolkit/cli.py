@@ -343,18 +343,24 @@ def run(
 @app.command(cls=TurkishCommand)
 def benchmark(
     model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
+    quantization: str | None = typer.Option(None, "--quantization", help="Kurulu nicemleme biçimi."),
     repetitions: int = typer.Option(2, "--repetitions", help="Her girdi için tekrar sayısı."),
+    warmup: int = typer.Option(0, "--warmup", help="Ölçüme katılmayan ısınma turu sayısı (0–5)."),
     output: Path | None = typer.Option(None, "--out", help="CSV ve JSON çıktı dizini."),
     trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelenen embedding Python koduna izin verir."),
 ) -> None:
     """Sabit Türkçe girdileri ölçer ve JSON ile CSV olarak kaydeder."""
     if not 1 <= repetitions <= 20:
         raise ToolkitError("Tekrar sayısı 1 ile 20 arasında olmalı.")
-    record = choose_installed(model)
+    if not 0 <= warmup <= 5:
+        raise ToolkitError("Isınma turu sayısı 0 ile 5 arasında olmalı.")
+    record = choose_installed(model, quantization)
     console.print(f"{record.name} ölçülüyor.")
-    result = metrics.run(record, repetitions, trust_model_code=trust_code)
+    result = metrics.run(record, repetitions, trust_model_code=trust_code, warmup=warmup)
     json_path, csv_path = metrics.export(result, output or metrics.results_directory())
     console.print(f"JSON {json_path}\nCSV {csv_path}")
+    if result["durum"] != "başarılı":
+        raise ToolkitError(f"Ölçüm {result['durum']}. {result['hata']}")
 
 
 @app.command(cls=TurkishCommand)
@@ -364,19 +370,35 @@ def report(
     """Kaydedilmiş performans ölçümlerini özetler."""
     result = metrics.read_report(file, metrics.results_directory())
     console.print(f"{result['model']} • {value(result.get('arka_uç_sürümü'))} • {value(result.get('tarih_utc'))}")
-    for name, label in (
+    if "durum" in result:
+        console.print(f"Durum {result['durum']} • {value(result.get('cihaz'))} • {value(result.get('nicemleme'))}")
+        if result.get("hata"):
+            console.print(result["hata"])
+    labels = (
         ("model_yükleme_s", "Yükleme (s)"), ("ilk_token_s", "İlk token (s)"),
         ("token_saniye", "Token/s"), ("girdi_işleme_s", "Girdi işleme (s)"),
         ("toplam_çalıştırma_s", "Toplam çalıştırma (s)"),
+        ("istemci_toplam_s", "İstemci toplamı (s)"),
+        ("girdi_token", "Girdi tokenı"), ("çıktı_token", "Çıktı tokenı"),
         ("embedding_s", "Embedding (s)"), ("metin_saniye", "Metin/s"),
         ("embedding_boyutu", "Embedding boyutu"),
         ("kosinüs_benzer_metin", "Benzer metin kosinüsü"), ("kosinüs_farklı_metin", "Farklı metin kosinüsü"),
-    ):
-        observed = [row[name] for row in result["ölçümler"] if isinstance(row.get(name), (float, int))]
-        if observed:
-            console.print(f"{label} {median(observed):.3f}")
-        elif ("embedding" in result["arka_uç"]) == (name.startswith(("embedding", "kosinüs")) or name == "metin_saniye"):
-            console.print(f"{label} ölçülemedi")
+    )
+    if "istatistikler" in result:
+        for group, stats in result["istatistikler"].items():
+            table = Table(group, "Adet", "Medyan", "Ortalama", "Standart sapma")
+            for key, label in labels:
+                if key in stats:
+                    metric = stats[key]
+                    table.add_row(label, str(metric["adet"]), *(f"{metric[k]:.3f}" for k in
+                                  ("medyan", "ortalama", "standart_sapma")))
+            console.print(table)
+    else:
+        # İlk sürümün aşama bilgisi içermeyen raporlarını da aç.
+        for name, label in labels:
+            observed = [row[name] for row in result["ölçümler"] if isinstance(row.get(name), (float, int))]
+            if observed:
+                console.print(f"{label} {median(observed):.3f}")
     console.print(f"Örneklenen en yüksek RAM {gib(result.get('örneklenen_en_yüksek_ram_bayt'))}")
     console.print(f"Örneklenen en yüksek VRAM {gib(result.get('örneklenen_en_yüksek_vram_bayt'))}")
 

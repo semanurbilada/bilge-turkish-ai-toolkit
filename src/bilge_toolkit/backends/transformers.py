@@ -6,11 +6,12 @@ import os
 import time
 from dataclasses import replace
 from importlib.metadata import version
+from io import StringIO
 from pathlib import Path
 from threading import Thread
 
 from ..catalog import get_model
-from ..common import ToolkitError
+from ..common import ResourceError, ToolkitError
 from ..hardware import detect
 from ..model_manager import Installed
 
@@ -31,8 +32,29 @@ def require_backend(backend: str) -> None:
 def quiet_libraries():
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
-    with contextlib.redirect_stderr(None):
+    # Bazı Transformers sürümleri ağırlık yüklerken stderr.write çağırıyor.
+    with contextlib.redirect_stderr(StringIO()):
         yield
+
+
+CUDA_HELP = (
+    "Bu Python ortamında torch.cuda.is_available() sonucu False. "
+    "https://pytorch.org/get-started/locally/ sayfasından sürücünüze uygun CUDA paketini seçin."
+)
+
+
+def verify_device(model, expected: str, torch) -> None:
+    if model.device.type != expected:
+        raise ToolkitError(f"Seçilen cihaz {expected}, modelin yüklendiği cihaz {model.device}.")
+    if expected == "cuda":
+        torch.cuda.synchronize(model.device)
+
+
+def backend_error(error: Exception, message: str) -> ToolkitError:
+    if (isinstance(error, MemoryError) or type(error).__name__ == "OutOfMemoryError"
+            or "out of memory" in str(error).lower() or "can't allocate memory" in str(error).lower()):
+        return ResourceError("İşlem için yeterli RAM veya VRAM yok.")
+    return ToolkitError(message)
 
 
 def load(record: Installed, *, trust_code: bool, device: str | None = None):
@@ -50,22 +72,24 @@ def load(record: Installed, *, trust_code: bool, device: str | None = None):
         with quiet_libraries():
             import torch
 
-            if device is None or (device == "cuda" and not torch.cuda.is_available()):
+            cuda = torch.cuda.is_available()
+            if device is None:
                 from ..recommendation import evaluate
 
                 model = get_model(record.model)
                 hardware = detect()
-                if not torch.cuda.is_available():
+                if not cuda:
                     hardware = replace(hardware, gpus=())
                 plan = evaluate(model, hardware, model.purposes[0], record.context,
                                 file_size=record.size, local_snapshot=True)
                 if not plan.fits:
-                    raise ToolkitError(" ".join(plan.reasons))
+                    hint = " " + CUDA_HELP if hardware.cuda and not cuda else ""
+                    raise ResourceError(" ".join(plan.reasons) + hint)
                 device = plan.device
-            if device == "cuda" and not torch.cuda.is_available():
-                raise ToolkitError(
-                    "Bu PyTorch kurulumunda CUDA etkin değil. Uyumlu bir CUDA paketi gerekli."
-                )
+            if device == "cuda" and not cuda:
+                raise ToolkitError(CUDA_HELP)
+            if device == "cuda" and not torch.cuda.is_bf16_supported():
+                raise ToolkitError("Seçilen CUDA cihazında PyTorch BF16 desteğini doğrulayamadı.")
             dtype = torch.bfloat16 if device == "cuda" else torch.float32
             if embedding:
                 # Model kodu yalnızca incelenen yerel klasörden çözümlensin.
@@ -82,6 +106,7 @@ def load(record: Installed, *, trust_code: bool, device: str | None = None):
                     model_kwargs={"dtype": dtype, "use_safetensors": True},
                 )
                 model.max_seq_length = record.context
+                verify_device(model, device, torch)
                 return model
             from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -90,19 +115,24 @@ def load(record: Installed, *, trust_code: bool, device: str | None = None):
                 str(source), dtype=dtype, device_map={"": device}, use_safetensors=True,
                 local_files_only=True, trust_remote_code=False,
             )
+            verify_device(model, device, torch)
             return model.eval(), tokenizer
     except ToolkitError:
         raise
-    except Exception:
-        raise ToolkitError(
+    except Exception as error:
+        raise backend_error(error,
             "Ağırlıklar yüklenemedi. Model revizyonunu, Python ortamını ve kullanılabilir belleği kontrol edin."
         ) from None
 
 
 def embed(model, texts: list[str]):
     started = time.perf_counter()
-    with quiet_libraries():
-        values = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+    try:
+        with quiet_libraries():
+            values = model.encode(texts, normalize_embeddings=True, show_progress_bar=False,
+                                  batch_size=len(texts), convert_to_numpy=True)
+    except Exception as error:
+        raise backend_error(error, "Embedding üretilemedi. Model ve bağımlılık sürümlerini kontrol edin.") from None
     return values, time.perf_counter() - started
 
 
@@ -118,46 +148,50 @@ def generate(record: Installed, loaded, prompt: str, tokens: int, *, on_text=Non
     from transformers import TextIteratorStreamer
 
     model, tokenizer = loaded
+    started = time.perf_counter()
     supplied = choose_prompt(record, prompt, target)
     if get_model(record.model).kind == "çeviri":
         supplied = tokenizer.apply_chat_template(
             [{"role": "user", "content": supplied}], tokenize=False, add_generation_prompt=True,
         )
-    started = time.perf_counter()
-    inputs = tokenizer(supplied, return_tensors="pt").to(model.device)
-    if inputs.input_ids.shape[1] + tokens > record.context:
+    try:
+        inputs = tokenizer(supplied, return_tensors="pt").to(model.device)
+    except Exception as error:
+        raise backend_error(error, "Girdi modelin çalışma cihazında hazırlanamadı.") from None
+    prepared = time.perf_counter()
+    input_tokens = int(inputs.input_ids.shape[1])
+    if input_tokens + tokens > record.context:
         raise ToolkitError("Girdi ve çıktı sınırı kurulumun bağlam uzunluğunu aşıyor.")
-    prompt_s = None
-    first_token = None
-    next_token_start = None
+    first_token = last_token = None
+    inference_s = None
     token_count = 0
 
     class MeasuredStreamer(TextIteratorStreamer):
         def put(self, value):
-            nonlocal token_count, prompt_s, first_token, next_token_start
-            now = time.perf_counter()
-            if self.next_tokens_are_prompt:
-                prompt_s = now - started
-            else:
+            nonlocal token_count, first_token, last_token
+            if not self.next_tokens_are_prompt:
+                last_token = time.perf_counter()
                 token_count += int(value.numel())
                 if first_token is None:
-                    first_token = now - started
-                    next_token_start = now
+                    first_token = last_token
             super().put(value)
 
     streamer = MeasuredStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
     failures = []
 
     def inference() -> None:
+        nonlocal inference_s
         try:
             with torch.inference_mode():
+                before = time.perf_counter()
                 model.generate(
                     **inputs, max_new_tokens=tokens, do_sample=False, streamer=streamer,
                     pad_token_id=tokenizer.eos_token_id,
                 )
-        except Exception:
-            failures.append(True)
-            streamer.end()
+                inference_s = time.perf_counter() - before
+        except Exception as error:
+            failures.append(backend_error(error, "Transformers metin üretimi sırasında hata verdi."))
+            streamer.on_finalized_text("", stream_end=True)
 
     worker = Thread(target=inference)
     worker.start()
@@ -169,12 +203,13 @@ def generate(record: Installed, loaded, prompt: str, tokens: int, *, on_text=Non
     worker.join()
     ended = time.perf_counter()
     if failures:
-        raise ToolkitError("Transformers metin üretimi sırasında hata verdi.")
-    # Prompt hazırlığı ve ilk model geçişi birbirinden ölçülemiyorsa toplam prompt süresi bilinmiyor.
+        raise failures[0]
+    duration = last_token - first_token if token_count > 1 else None
     return {
-        "text": "".join(parts), "load_s": None, "ttft_s": first_token,
-        "tokens_s": (token_count - 1) / (ended - next_token_start) if token_count > 1 and next_token_start else None,
-        "prompt_s": None, "input_prepare_s": prompt_s, "inference_s": ended - started,
+        "text": "".join(parts), "load_s": None, "ttft_s": first_token - started if first_token is not None else None,
+        "input_tokens": input_tokens, "output_tokens": token_count, "generation_s": duration,
+        "tokens_s": (token_count - 1) / duration if duration else None,
+        "prompt_s": None, "input_prepare_s": prepared - started, "inference_s": inference_s,
         "wall_s": ended - started,
     }
 
