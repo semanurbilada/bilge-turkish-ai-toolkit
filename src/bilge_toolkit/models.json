@@ -22,7 +22,7 @@
     "repo": "BILGEM-AI/Bilge-embedding-1B",
     "parameters_b": 1.3,
     "architecture": "Llama tabanlı çift yönlü kodlayıcı",
-    "gguf_architecture": null,
+    "gguf_architecture": "llama",
     "kind": "embedding",
     "purposes": ["embedding", "araştırma"],
     "description": "Anlamsal arama, kümeleme ve benzerlik",
@@ -31,7 +31,17 @@
     "online_backend": "embedding",
     "official_format": "Safetensors BF16",
     "official_vram_gb": 4,
-    "recommended_vram_gb": 8
+    "recommended_vram_gb": 8,
+    "community": [
+      {
+        "repo": "risorc/risorc-Bilge-embedding-1B-GGUF-stock",
+        "revision": "ff258ec2554a69f86fba9317958f9a91bff3db0e",
+        "filename": "risorc-Bilge-embedding-1B-Q4_K_M.gguf",
+        "quantization": "Q4_K_M",
+        "size": 831922528,
+        "sha256": "ee38cd9566788c0fb0643e1ec759f54ff83e5c9e93035d6afc239a36bc30cbe9"
+      }
+    ]
   },
   {
     "key": "9b-base",
@@ -48,7 +58,57 @@
     "online_backend": "transformers",
     "official_format": "Safetensors BF16",
     "official_vram_gb": 24,
-    "recommended_vram_gb": 48
+    "recommended_vram_gb": 48,
+    "community": [
+      {
+        "repo": "AKYWorks/AKYWorks-Bilge-9B-Base-GGUF",
+        "revision": "8ebf78f5033c1a563fe2bb769931ec675eda01b7",
+        "filename": "AKYWorks-Bilge-9B-Base-Q4_K_M.gguf",
+        "quantization": "Q4_K_M",
+        "size": 5531040032,
+        "sha256": "7aed8f38116b35d2fb7dd7482e8bbd092f63712a5527228d6963b505a254dbd3"
+      },
+      {
+        "repo": "risorc/risorc-Bilge-9B-GGUF-stock",
+        "revision": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+        "filename": "risorc-Bilge-9B-Q3_K_M.gguf",
+        "quantization": "Q3_K_M",
+        "size": 4514685440,
+        "sha256": "32e589fb4ac99e028e646fa511fa24c6c6689fe3e7707a441d419a9bdd90e959"
+      },
+      {
+        "repo": "risorc/risorc-Bilge-9B-GGUF-stock",
+        "revision": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+        "filename": "risorc-Bilge-9B-Q3_K_S.gguf",
+        "quantization": "Q3_K_S",
+        "size": 4117930496,
+        "sha256": "4983512717e48953bb1c30e3191238d98a374b0ffdfaa9d8cf300886132e7e07"
+      },
+      {
+        "repo": "risorc/risorc-Bilge-9B-GGUF-stock",
+        "revision": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+        "filename": "risorc-Bilge-9B-Q5_K_M.gguf",
+        "quantization": "Q5_K_M",
+        "size": 6444675584,
+        "sha256": "25a5b0c0607cb19a3b87471b29562dfa7eefedb86f6b59509045cfde8823aafd"
+      },
+      {
+        "repo": "risorc/risorc-Bilge-9B-GGUF-stock",
+        "revision": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+        "filename": "risorc-Bilge-9B-Q6_K.gguf",
+        "quantization": "Q6_K",
+        "size": 7415415296,
+        "sha256": "40c2aa07a2b9e74e786334a28c8ea589acaf5f76c80444c49abbc1a819f77a5c"
+      },
+      {
+        "repo": "risorc/risorc-Bilge-9B-GGUF-stock",
+        "revision": "751efc0fa8949e2f5178e8644cfe67422c0b5868",
+        "filename": "risorc-Bilge-9B-Q8_0.gguf",
+        "quantization": "Q8_0",
+        "size": 9602703872,
+        "sha256": "0b0c8b71c94769c07dc4349bbaee31d92257b10c50d6c544312c0518bdaf026a"
+      }
+    ]
   },
   {
     "key": "gemma3-27b-translate",

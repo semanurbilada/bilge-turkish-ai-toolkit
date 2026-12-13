@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from .catalog import LICENSE_URL, Model
+from .catalog import GGUF, Model
 from .common import ToolkitError, data_dir
 
 HF_ENDPOINT = "https://huggingface.co"
@@ -117,7 +117,8 @@ class GGUFReader:
         if not 0 < tensors <= 1_000_000 or entries > 100_000:
             raise ValueError
         result = {}
-        wanted = {"general.architecture", "general.file_type", "split.count"}
+        wanted = {"general.architecture", "general.file_type", "split.count", "tokenizer.ggml.pre",
+                  "llama.attention.causal", "llama.pooling_type", "llama.embedding_length"}
         for _ in range(entries):
             key, kind = self.string(), self.scalar("I")
             value = self.value(kind, key in wanted)
@@ -126,7 +127,7 @@ class GGUFReader:
         return result
 
 
-def inspect_gguf(path: Path, model: Model) -> tuple[Path, int, str]:
+def inspect_gguf(path: Path, model: Model, *, pre: str | None = None) -> tuple[Path, int, str]:
     path = asset_path(path)
     if not path.is_file() or path.suffix.lower() != ".gguf" or not model.gguf_architecture:
         raise ToolkitError("Bu model için uyumlu bir GGUF dosyası gerekli.")
@@ -140,8 +141,13 @@ def inspect_gguf(path: Path, model: Model) -> tuple[Path, int, str]:
         raise ToolkitError("GGUF başlığı geçersiz veya dosya eksik.") from None
     if metadata.get("general.architecture") != model.gguf_architecture:
         raise ToolkitError(f"GGUF mimarisi {model.architecture} model kaydıyla uyuşmuyor.")
+    if model.kind == "embedding" and (metadata.get("llama.attention.causal") is not False
+            or metadata.get("llama.pooling_type") != 1 or metadata.get("llama.embedding_length") != 2048):
+        raise ToolkitError("GGUF, çift yönlü Bilge-embedding-1B kodlayıcısıyla uyuşmuyor.")
     if metadata.get("split.count", 1) != 1:
         raise ToolkitError("Bu sürüm tek dosyalı GGUF içe aktarımını destekliyor.")
+    if pre and metadata.get("tokenizer.ggml.pre") != pre:
+        raise ToolkitError("GGUF metin kodlayıcısı katalogla uyuşmuyor.")
     return path, size, GGUF_TYPES.get(metadata.get("general.file_type"), "belirlenemedi")
 
 
@@ -154,6 +160,41 @@ def local_gguf(path: Path, model: Model, expected: str | None, shared: bool) -> 
 
 def cache_dir() -> Path:
     return data_dir() / "hf"
+
+
+def download_gguf(model: Model, entry: GGUF, notify) -> Artifact:
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.utils import disable_progress_bars, logging
+
+    if (entry not in model.community or not REVISION.fullmatch(entry.revision)
+            or not SHA256.fullmatch(entry.sha256) or not SAFE_NAME.fullmatch(entry.filename)
+            or "/" in entry.filename or entry.filename.startswith(".")):
+        raise ToolkitError("Sabit GGUF kaydı doğrulanamadı.")
+    disable_progress_bars()
+    # Hub'ın açık dosyalarda da İngilizce token önerisi yazmasını önle.
+    level = logging.get_verbosity()
+    logging.set_verbosity_error()
+    root = cache_dir() / entry.revision
+    notify(f"Hesapsız indirme ve bütünlük denetimi • {entry.filename}")
+    try:
+        # local_dir ile Windows'ta da gerçek .gguf adını ve tek indirme kopyasını koru.
+        path = Path(hf_hub_download(
+            entry.repo, entry.filename, revision=entry.revision, local_dir=root,
+            token=False, endpoint=HF_ENDPOINT,
+        ))
+    except Exception:
+        raise ToolkitError(
+            f"GGUF indirilemedi. Ağ bağlantısını ve boş diski denetleyip tekrar deneyin. {entry.url}"
+        ) from None
+    finally:
+        logging.set_verbosity(level)
+    if (path.resolve() != root.resolve() / entry.filename or path.stat().st_size != entry.size):
+        raise ToolkitError("GGUF dosyasının konumu veya boyutu sabit kayıtla uyuşmuyor.")
+    path, size, quantization = inspect_gguf(path, model, pre="llama-bpe")
+    if quantization != entry.quantization:
+        raise ToolkitError("GGUF nicemlemesi katalogla uyuşmuyor.")
+    validate_checksum(digest(path), entry.sha256)
+    return Artifact(path, size, entry.sha256, entry.revision, quantization, f"Topluluk • {entry.repo}")
 
 
 def snapshot_summary(directory: Path) -> tuple[int, list[Path]]:
@@ -228,9 +269,21 @@ def download(model: Model, token: str | bool, verify_size, progress, *, revision
     if {file.relative_to(path).as_posix() for file in found} != expected_files:
         raise ToolkitError("İndirilen klasörün dosya listesi sabit revizyonla uyuşmuyor.")
     for item in assets:
-        if item.size is not None and (path / item.rfilename).stat().st_size != item.size:
+        file = path / item.rfilename
+        if item.size is not None and file.stat().st_size != item.size:
             raise ToolkitError("İndirilen dosya boyutu Hugging Face kaydıyla uyuşmuyor.")
+        if not item.lfs and file.suffix in {".py", ".json"}:
+            blob = getattr(item, "blob_id", None)
+            if not blob and file.suffix == ".py":
+                raise ToolkitError("Özel kod için doğrulanabilir Git özeti yok.")
+            if blob:
+                # Git, LFS dışındaki dosyalarda başlığı da nesne özetine katar.
+                header = f"blob {file.stat().st_size}\0".encode()
+                if hashlib.sha1(header + file.read_bytes()).hexdigest() != blob:
+                    raise ToolkitError("İndirilen kod veya yapılandırma Git revizyonuyla uyuşmuyor.")
     hashes = {item.rfilename: item.lfs.sha256 for item in assets if item.lfs and item.lfs.sha256}
+    if any(item.rfilename not in hashes for item in weights):
+        raise ToolkitError("Ağırlıklar için SHA-256 bilgisi eksik.")
     return snapshot_artifact(path, revision=info.sha, remote_hashes=hashes)
 
 
@@ -262,10 +315,11 @@ def installed_models() -> list[Installed]:
     return records
 
 
-def choose_installed(name: str | None) -> Installed:
+def choose_installed(name: str | None, quantization: str | None = None) -> Installed:
     records = installed_models()
-    selected = [item for item in records if name is None or name.casefold() in
-                {item.name.casefold(), item.model.casefold()}]
+    selected = [item for item in records if (name is None or name.casefold() in
+                {item.name.casefold(), item.model.casefold()})
+                and (not quantization or item.quantization.casefold() == quantization.casefold())]
     if len(selected) == 1:
         return selected[0]
     choices = ", ".join(item.name for item in records)
