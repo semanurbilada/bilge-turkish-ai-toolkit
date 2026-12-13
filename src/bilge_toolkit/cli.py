@@ -18,10 +18,10 @@ from .catalog import LICENSE_URL, PURPOSES, get_model
 from .catalog import models as catalog
 from .common import ToolkitError, gib
 from .hardware import detect
-from .installer import Setup, install, setup_plan
+from .installer import Setup, install, online_plans, setup_plan
 from .integrations import configure_ui, ui_instructions
 from .model_manager import choose_installed, installed_models, snapshot_artifact
-from .recommendation import Decision, recommendations
+from .recommendation import Decision
 
 typer.rich_utils.COMMANDS_PANEL_TITLE = "Komutlar"
 typer.rich_utils.OPTIONS_PANEL_TITLE = "Seçenekler"
@@ -123,10 +123,14 @@ def models() -> None:
     console.print(table)
     for model in catalog():
         if model.url:
-            console.print(f"{model.key} • {model.url}")
+            console.print(f"{model.key} • Resmî • {model.url}")
+        for repo in dict.fromkeys(entry.repo for entry in model.community):
+            entries = [entry for entry in model.community if entry.repo == repo]
+            formats = ", ".join(entry.quantization for entry in entries)
+            console.print(f"{model.key} • Hesapsız topluluk GGUF • {formats} • {entries[0].url}")
     console.print(f"Model koşulları ve atıf {LICENSE_URL}")
     for record in installed_models():
-        console.print(f"Kurulu {record.name} • {record.backend} • {record.source}")
+        console.print(f"Kurulu {record.name} • {record.backend} • {record.quantization} • {record.source}")
 
 
 BACKENDS = {"ollama": "Ollama", "embedding": "Sentence Transformers", "transformers": "Transformers"}
@@ -136,14 +140,33 @@ def show_decisions(selected: Decision | None, decisions: list[Decision], purpose
     if selected:
         console.print(f"Önerilen {selected.model.name} ({selected.model.parameters_b:g} milyar parametre)")
         console.print(f"Amaç {selected.model.description}. Arka uç {BACKENDS[selected.backend]}.")
-        source = "Resmî Hugging Face deposu, erişim onaylı" if selected.download else "Kullanıcının sağladığı yerel dosya"
+        source = "Resmî Hugging Face deposu, erişim onaylı" if selected.download else "Yerel dosya"
+        if selected.community:
+            source = f"Hesapsız topluluk GGUF • {selected.community.repo}"
         console.print(f"Kaynak {source}. Nicemleme {value(selected.quantization)}. Bağlam {selected.context} token.")
+        if selected.community:
+            console.print(f"Sabit sürüm {selected.community.url}")
+            console.print("llama-bpe bazı kesme işaretli sözcükleri özgün modelden farklı bölebilir.")
+        if selected.model.kind == "temel":
+            console.print("Bu temel model verilen metni devam ettirir. Sohbet için eğitilmemiştir.")
         console.print(
-            f"Tahmini indirme {gib(selected.download)}. Tahmini RAM {gib(selected.memory)}. "
+            f"Tahmini indirme {gib(selected.download)}. "
             f"Tahmini disk {gib(selected.disk)}."
         )
         if selected.device:
+            detail = f"Tahmini RAM {gib(selected.memory)}."
+            if selected.vram:
+                detail += f" Tahmini VRAM {gib(selected.vram)}."
+            if selected.kv_cache:
+                detail += f" Hesaba katılan KV önbelleği {gib(selected.kv_cache)}."
+            console.print(detail)
             console.print(f"Seçim gerekçesi kullanım amacı ve RAM/VRAM bütçesi uyumlu ({selected.device}).")
+            if selected.backend == "ollama":
+                console.print("Bellek dağılımını çalıştırma sırasında Ollama belirler.")
+            elif selected.device == "cuda":
+                console.print("GPU BF16 için PyTorch CUDA desteği yükleme sırasında denetlenecek.")
+            else:
+                console.print("CPU yükleme tahmini FP32 hesabına dayanıyor.")
         else:
             console.print("Yalnızca indirme planlanıyor. Kullanım amacı ve disk bütçesi uyumlu.")
     elif not any(item.model.repo for item in decisions):
@@ -153,17 +176,20 @@ def show_decisions(selected: Decision | None, decisions: list[Decision], purpose
     for item in decisions:
         if item == selected:
             continue
-        reason = " ".join(item.reasons) or "Uyumlu seçenek. Seçilen model önde veya açıkça belirtildi."
-        console.print(f"• {item.model.name} — {reason}")
+        if selected and (item.fits or not item.community):
+            continue
+        label = item.quantization if item.community else "resmî"
+        console.print(f"• {item.model.name} ({label}) — {' '.join(item.reasons)}")
 
 
 @app.command(cls=TurkishCommand)
 def recommend(
     purpose: str = typer.Option("metin", "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
     context: int = typer.Option(2048, "--context", help="Bağlam uzunluğu, token cinsinden."),
+    quantization: str | None = typer.Option(None, "--quantization", help="Katalogdaki GGUF nicemlemesi."),
 ) -> None:
     """Donanıma ve kullanım amacına göre bir model önerir."""
-    decisions = recommendations(detect(), purpose, context)
+    decisions = online_plans(detect(), purpose, context, quantization=quantization)
     show_decisions(next((item for item in decisions if item.fits), None), decisions, purpose)
 
 
@@ -171,7 +197,8 @@ def recommend(
 def setup(
     auto: bool = typer.Option(False, "--auto", help="Uygun modeli otomatik seçer, kurulum onayı ister."),
     purpose: str | None = typer.Option(None, "--purpose", help="metin, sohbet, embedding, çeviri veya araştırma."),
-    model: str | None = typer.Option(None, "--model", help="Model anahtarı veya adı."),
+    model: str | None = typer.Option(None, "--model", help="Tek başına resmî ağırlığı seçer. GGUF için --quantization ekleyin."),
+    quantization: str | None = typer.Option(None, "--quantization", help="Hesapsız GGUF biçimi. Seçenekler için bilge models çalıştırın."),
     context: int = typer.Option(2048, "--context", help="Bağlam uzunluğu, token cinsinden."),
     ui: str = typer.Option("yok", "--ui", help="chatbox, lmstudio veya yok."),
     local: bool = typer.Option(False, "--local", help="Yerel dosya veya klasörden, internet olmadan kurar."),
@@ -182,7 +209,7 @@ def setup(
     yes: bool = typer.Option(False, "--yes", help="Planda gösterilen model kurulumunu onaylar."),
     license_accepted: bool = typer.Option(False, "--accept-model-license", help="Model ve varsa kurum paylaşım koşullarını kabul ettiğinizi bildirir."),
     trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelediğiniz embedding Python kodunun çalışmasına izin verir."),
-    download_only: bool = typer.Option(False, "--download-only", help="Resmî ağırlıkları indirir ve doğrular."),
+    download_only: bool = typer.Option(False, "--download-only", help="Ağırlıkları indirip doğrular, çalıştırmaz."),
     revision: str | None = typer.Option(None, "--revision", help="İndirilecek tam Hugging Face Git revizyonu."),
     install_apps: bool = typer.Option(False, "--install-apps", help="Yerel kurulumda uygulama indirmesi için onay sorar."),
 ) -> None:
@@ -205,7 +232,7 @@ def setup(
         reply = typer.prompt(f"{message} [e/h]", default="h", show_default=False)
         return reply.strip().casefold() in {"e", "evet"}
 
-    choose_purpose = interactive and not auto and purpose is None and model is None and file is None
+    choose_purpose = interactive and not auto and not quantization and purpose is None and model is None and file is None
     available_purposes = set()
     if choose_purpose:
         available_purposes = {name for item in catalog() if item.repo and item.online_backend
@@ -222,7 +249,7 @@ def setup(
         if choose_purpose:
             purpose = typer.prompt("Kullanım amacınız", default=purpose).strip().casefold()
         options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
-                        trust_code, download_only, revision, install_apps or not file)
+                        trust_code, download_only, revision, install_apps or not file, quantization)
         selected, decisions = setup_plan(options, hardware)
         show_decisions(selected, decisions, purpose)
         if selected or not choose_purpose:
@@ -234,7 +261,9 @@ def setup(
             purpose = next((name for name in PURPOSES if name in available_purposes), "metin")
     if dry_run:
         if selected:
-            if selected.backend == "ollama":
+            if download_only:
+                console.print("Dosyalar doğrulanacak. Arka uç kurulmayacak ve model çalıştırılmayacak.")
+            elif selected.backend == "ollama":
                 status = "Ollama mevcut." if hardware.apps["Ollama"] else ("Onayla Ollama kurulabilir." if options.install_apps else "Ollama önceden kurulmalı.")
                 console.print(f"{status} Dosya doğrulanacak, GGUF içe aktarılacak ve yerel API sınanacak.")
             elif file:
@@ -257,21 +286,26 @@ def setup(
     record, path = install(options, selected, hardware, interactive=interactive, confirm=confirm, notify=console.print)
     if record:
         console.print(f"Çalıştırma testi başarılı. Kurulum adı {record.name}")
+        trust = " --trust-model-code" if record.backend == "embedding" else ""
+        console.print(f'bilge run "Türkiye’nin başkenti" --model {record.name}{trust}')
+        console.print(f"bilge benchmark --model {record.name}{trust}")
+        console.print("bilge report")
         configure_ui(ui, record, hardware, confirm, console.print, allow_install=options.install_apps and not shared)
     else:
-        console.print(f"Doğrulanan ağırlık klasörü {path}")
+        console.print(f"Doğrulanan model yolu {path}")
 
 
 @app.command(cls=TurkishCommand)
 def run(
     prompt: str = typer.Argument(..., help="Modelin işleyeceği Türkçe metin."),
     model: str | None = typer.Option(None, "--model", help="Kurulum adı veya tekil model anahtarı."),
+    quantization: str | None = typer.Option(None, "--quantization", help="Kurulu nicemleme biçimi."),
     tokens: int = typer.Option(64, "--tokens", help="Üretilecek en çok token sayısı."),
     target: str = typer.Option("en", "--target-language", help="Çeviri hedefi en veya tr."),
     trust_code: bool = typer.Option(False, "--trust-model-code", help="İncelenen embedding Python koduna izin verir."),
 ) -> None:
     """Kurulu modelin yanıtını veya embedding boyutunu gösterir."""
-    record = choose_installed(model)
+    record = choose_installed(model, quantization)
     if target not in {"en", "tr"}:
         raise ToolkitError("Çeviri hedefi en veya tr olmalı.")
     if not prompt.strip() or not 1 <= tokens < record.context:
@@ -292,6 +326,10 @@ def run(
         if not binary:
             raise ToolkitError("Ollama uygulaması bulunamadı.")
         ollama.ensure_server(binary)
+        if get_model(record.model).kind == "embedding":
+            measured = ollama.embed(record, [prompt])
+            console.print(f"{len(measured['vectors'][0])} boyutlu embedding {measured['wall_s']:.3f} saniyede üretildi.")
+            return
         result = ollama.generate(record, python_backend.choose_prompt(record, prompt, target), tokens, on_text=stream,
                                  raw=get_model(record.model).kind == "temel")
     else:

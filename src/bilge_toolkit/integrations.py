@@ -57,10 +57,15 @@ def ensure_app(name: str, hardware: Hardware, confirm, notify, *, allow_install:
     except (OSError, subprocess.SubprocessError):
         notify(f"{name} kurulumu tamamlanamadı. Resmî kurucu {app.download}")
         return None
-    return application_paths(hardware.system).get(name)
+    path = application_paths(hardware.system).get(name)
+    if not path:
+        notify(f"{name} dosyası bulunamadı. Resmî kurucuyu ve kurulum konumunu kontrol edin. {app.download}")
+    return path
 
 
 def ui_instructions(ui: str, record: Installed | None) -> str:
+    if record and record.model == "embedding-1b":
+        return "Embedding modeli sohbet yanıtı üretmez. Vektör denemesi için bilge run kullanın."
     if ui == "chatbox":
         model = f"Model alanına {record.name} yazın." if record and record.backend == "ollama" else "Ollama’ya aktarılmış modeli seçin."
         if record and record.backend != "ollama":
@@ -81,6 +86,9 @@ def configure_ui(
     ui: str, record: Installed | None, hardware: Hardware, confirm, notify, *, allow_install: bool,
 ) -> None:
     if ui == "yok":
+        return
+    if record and record.model == "embedding-1b":
+        notify(ui_instructions(ui, record))
         return
     name = "Chatbox AI" if ui == "chatbox" else "LM Studio"
     installed = ensure_app(name, hardware, confirm, notify, allow_install=allow_install)

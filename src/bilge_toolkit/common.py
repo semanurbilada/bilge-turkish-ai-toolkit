@@ -11,6 +11,10 @@ class ToolkitError(Exception):
     """Terminalde kullanıcıya gösterilebilen hata."""
 
 
+class ResourceError(ToolkitError):
+    """İşlem için kullanılabilir bellek veya disk yetersiz."""
+
+
 def data_dir() -> Path:
     return user_data_path("bilge-toolkit", appauthor=False)
 

@@ -14,7 +14,7 @@ from .common import GIB, ToolkitError, data_dir, gib
 from .hardware import Hardware, detect, volume_directory
 from .integrations import ensure_app
 from .model_manager import (
-    REVISION, Installed, asset_path, download, inspect_gguf, local_gguf,
+    REVISION, Installed, asset_path, cache_dir, download, download_gguf, inspect_gguf, local_gguf,
     snapshot_artifact, snapshot_summary, write_json,
 )
 from .recommendation import Decision, evaluate, recommendations
@@ -33,11 +33,22 @@ class Setup:
     download_only: bool
     revision: str | None
     install_apps: bool
+    quantization: str | None = None
+
+
+def ollama_volume() -> Path:
+    return volume_directory(Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama/models"))
 
 
 def ollama_disk() -> int:
-    model_path = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama/models")
-    return shutil.disk_usage(volume_directory(model_path)).free
+    return shutil.disk_usage(ollama_volume()).free
+
+
+def online_plans(hardware: Hardware, purpose: str, context: int, *, key: str | None = None,
+                 quantization: str | None = None, download_only: bool = False) -> list[Decision]:
+    separate = volume_directory(cache_dir()).stat().st_dev != ollama_volume().stat().st_dev
+    return recommendations(hardware, purpose, context, key=key, quantization=quantization,
+                           download_only=download_only, available_disk=ollama_disk(), separate_disk=separate)
 
 
 def setup_plan(options: Setup, hardware: Hardware) -> tuple[Decision | None, list[Decision]]:
@@ -47,6 +58,10 @@ def setup_plan(options: Setup, hardware: Hardware) -> tuple[Decision | None, lis
         raise ToolkitError("--sha256 yalnızca yerel dosya veya klasörle kullanılır.")
     if options.revision and (options.path or not REVISION.fullmatch(options.revision)):
         raise ToolkitError("--revision ile çevrimiçi bir modelin 40 karakterli Git revizyonunu belirtin.")
+    if options.quantization and (options.path or options.revision):
+        raise ToolkitError("--quantization yalnızca katalogdaki sabit GGUF indirmeleri için kullanılabilir.")
+    if options.revision and not options.key:
+        raise ToolkitError("--revision ile resmî modelin adını --model üzerinden belirtin.")
     if options.path:
         if not options.key:
             raise ToolkitError("Yerel dosyanın hangi Bilge modeline ait olduğunu --model ile belirtin.")
@@ -63,11 +78,13 @@ def setup_plan(options: Setup, hardware: Hardware) -> tuple[Decision | None, lis
             decision = evaluate(model, hardware, options.purpose, options.context,
                                 file_size=size, local_snapshot=True)
         return (decision if decision.fits else None), [decision]
-    if options.key:
+    if options.key and not options.quantization:
         model = get_model(options.key)
         decision = evaluate(model, hardware, options.purpose, options.context, download_only=options.download_only)
         return (decision if decision.fits else None), [decision]
-    plans = recommendations(hardware, options.purpose, options.context, download_only=options.download_only)
+    key = get_model(options.key).key if options.key else None
+    plans = online_plans(hardware, options.purpose, options.context, key=key,
+                         quantization=options.quantization, download_only=options.download_only)
     return next((plan for plan in plans if plan.fits), None), plans
 
 
@@ -95,6 +112,9 @@ def gated_token(plan: Decision, *, interactive: bool, notify) -> str | bool:
 
 
 def smoke_test(record: Installed, *, trust_model_code: bool, device: str | None = None) -> None:
+    if record.backend == "ollama" and get_model(record.model).kind == "embedding":
+        ollama.embed(record, ["Ankara, Türkiye’nin başkentidir."])
+        return
     if record.backend == "embedding":
         model = python_backend.load(record, trust_code=trust_model_code, device=device)
         vectors, _ = python_backend.embed(model, ["Ankara, Türkiye’nin başkentidir."])
@@ -120,7 +140,9 @@ def install(
         raise ToolkitError("Kurulum için uygun bir model seçilmedi.")
     if not options.license_accepted:
         notify(f"{plan.model.license} • {LICENSE_URL}")
-        if plan.model.url:
+        if plan.community:
+            notify(f"Dağıtımın lisans, marka ve değişiklik belgeleri {plan.community.url}")
+        elif plan.model.url:
             notify(plan.model.url)
         prompt = (
             "Model koşullarını ve ortak kopyanın kuruluşunuzda bu erişime izin verdiğini doğruladınız mı?"
@@ -138,10 +160,16 @@ def install(
     if plan.backend == "embedding" and not options.path and not options.download_only and not options.revision:
         raise ToolkitError("Çevrimiçi embedding kurulumu için incelediğiniz tam revizyonu --revision ile belirtin.")
     if plan.backend == "ollama":
-        binary = ensure_app("Ollama", hardware, confirm, notify, allow_install=options.install_apps and not options.shared)
-        if not binary:
-            raise ToolkitError("Ollama komutu bulunamadı.")
-        artifact = local_gguf(options.path, plan.model, options.checksum, options.shared)
+        if not options.download_only:
+            binary = ensure_app("Ollama", hardware, confirm, notify,
+                                allow_install=options.install_apps and not options.shared)
+            if not binary:
+                raise ToolkitError("Ollama bulunamadı. https://ollama.com/download üzerinden kurup tekrar deneyin.")
+            ollama.ensure_server(binary)
+        if plan.community:
+            artifact = download_gguf(plan.model, plan.community, notify)
+        else:
+            artifact = local_gguf(options.path, plan.model, options.checksum, options.shared)
     else:
         if not options.download_only:
             python_backend.require_backend(plan.backend)
@@ -171,7 +199,6 @@ def install(
     if plan.backend == "ollama":
         if ollama_disk() < artifact.size + GIB:
             raise ToolkitError("Ollama model dizininde yeterli boş disk yok.")
-        ollama.ensure_server(binary)
         ollama.import_gguf(binary, record)
     smoke_test(record, trust_model_code=options.trust_model_code, device=plan.device)
     write_json(data_dir() / "models" / (record.name + ".json"), asdict(record))
