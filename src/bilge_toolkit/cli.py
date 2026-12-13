@@ -202,7 +202,7 @@ def setup(
     def confirm(message: str) -> bool:
         if not interactive:
             return False
-        reply = typer.prompt(f"{message} [e/H]", default="h", show_default=False)
+        reply = typer.prompt(f"{message} [e/h]", default="h", show_default=False)
         return reply.strip().casefold() in {"e", "evet"}
 
     choose_purpose = interactive and not auto and purpose is None and model is None and file is None
