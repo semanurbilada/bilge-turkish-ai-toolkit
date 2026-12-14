@@ -1,0 +1,202 @@
+{
+  "tarih_utc": "2026-12-13T19:40:35.849645+00:00",
+  "durum": "başarılı",
+  "hata": null,
+  "araç_sürümü": "0.1.0",
+  "test_girdisi_sürümü": 2,
+  "test_girdileri": [
+    "Ankara, Türkiye’nin başkentidir.",
+    "Türkiye’nin başkenti Ankara’dır.",
+    "Bir bardak su içtim."
+  ],
+  "model": "Bilge-embedding-1B",
+  "kurulum": "toolkit-bilge-embedding-1b-ee38cd9566788c0f-512",
+  "arka_uç": "ollama",
+  "kaynak": "Topluluk • risorc/risorc-Bilge-embedding-1B-GGUF-stock",
+  "görev": "embedding",
+  "arka_uç_sürümü": "0.40.22",
+  "revizyon": "ff258ec2554a69f86fba9317958f9a91bff3db0e",
+  "sha256": "ee38cd9566788c0fb0643e1ec759f54ff83e5c9e93035d6afc239a36bc30cbe9",
+  "nicemleme": "Q4_K_M",
+  "model_bayt": 831922528,
+  "bağlam": 512,
+  "tekrar_sayısı": 5,
+  "ısınma_turu": 1,
+  "tamamlanan_ısınma": 1,
+  "ilk_yükleme_s": 2.5478216,
+  "parti_boyutu": 3,
+  "cihaz": "GPU",
+  "gpu_oranı": 1.0,
+  "çıktı_token_sınırı": null,
+  "seed": null,
+  "üretim_ayarları": null,
+  "embedding_ayarları": {
+    "num_ctx": 512,
+    "use_mmap": true,
+    "truncate": false
+  },
+  "örneklenen_en_yüksek_ram_bayt": 1399255040,
+  "örneklenen_en_yüksek_vram_bayt": null,
+  "ollama_ayrılan_vram_bayt": 910866513,
+  "donanım": {
+    "işletim_sistemi": "Windows",
+    "sürüm": "10 (10.0.19045)",
+    "işlemci": "AMD Ryzen 5 5600 6-Core Processor              ",
+    "mimari": "x86_64",
+    "fiziksel_çekirdek": 6,
+    "mantıksal_çekirdek": 12,
+    "toplam_ram_bayt": 17089961984,
+    "başlangıç_boş_ram_bayt": 4184752128,
+    "birleşik_bellek_bayt": null,
+    "gpu": [
+      {
+        "ad": "NVIDIA GeForce RTX 3060",
+        "toplam_vram_bayt": 12884901888,
+        "başlangıç_boş_vram_bayt": 10091495424
+      }
+    ],
+    "nvidia_sürücüsü": true,
+    "metal": null,
+    "python": "3.12.8"
+  },
+  "ölçümler": [
+    {
+      "tekrar": 1,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "model_yükleme_s": 0.0025995,
+      "toplam_çalıştırma_s": 0.0289831,
+      "istemci_toplam_s": 0.031152099996688776,
+      "girdi_token": 21,
+      "embedding_s": 0.0263836,
+      "metin_saniye": 113.70699980290787,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.9244950433838781,
+      "kosinüs_farklı_metin": 0.23090402435901777
+    },
+    {
+      "tekrar": 2,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "model_yükleme_s": 0.0019941,
+      "toplam_çalıştırma_s": 0.0283759,
+      "istemci_toplam_s": 0.030411699997785036,
+      "girdi_token": 21,
+      "embedding_s": 0.0263818,
+      "metin_saniye": 113.71475790128042,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.9244950433838781,
+      "kosinüs_farklı_metin": 0.23090402435901777
+    },
+    {
+      "tekrar": 3,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "model_yükleme_s": 0.002564,
+      "toplam_çalıştırma_s": 0.0268772,
+      "istemci_toplam_s": 0.029336500003410038,
+      "girdi_token": 21,
+      "embedding_s": 0.0243132,
+      "metin_saniye": 123.38976358521298,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.9244950433838781,
+      "kosinüs_farklı_metin": 0.23090402435901777
+    },
+    {
+      "tekrar": 4,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "model_yükleme_s": 0.0025663,
+      "toplam_çalıştırma_s": 0.0246407,
+      "istemci_toplam_s": 0.028212800003529992,
+      "girdi_token": 21,
+      "embedding_s": 0.0220744,
+      "metin_saniye": 135.9040336317182,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.9244950433838781,
+      "kosinüs_farklı_metin": 0.23090402435901777
+    },
+    {
+      "tekrar": 5,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "model_yükleme_s": 0.003133,
+      "toplam_çalıştırma_s": 0.023573,
+      "istemci_toplam_s": 0.02604319999954896,
+      "girdi_token": 21,
+      "embedding_s": 0.02044,
+      "metin_saniye": 146.7710371819961,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.9244950433838781,
+      "kosinüs_farklı_metin": 0.23090402435901777
+    }
+  ],
+  "istatistikler": {
+    "sıcak/üçlü": {
+      "model_yükleme_s": {
+        "adet": 5,
+        "medyan": 0.0025663,
+        "ortalama": 0.00257138,
+        "standart_sapma": 0.00036042758717944994
+      },
+      "toplam_çalıştırma_s": {
+        "adet": 5,
+        "medyan": 0.0268772,
+        "ortalama": 0.026489980000000003,
+        "standart_sapma": 0.002090497058022326
+      },
+      "istemci_toplam_s": {
+        "adet": 5,
+        "medyan": 0.029336500003410038,
+        "ortalama": 0.02903126000019256,
+        "standart_sapma": 0.001794164299658117
+      },
+      "girdi_token": {
+        "adet": 5,
+        "medyan": 21,
+        "ortalama": 21.0,
+        "standart_sapma": 0.0
+      },
+      "embedding_s": {
+        "adet": 5,
+        "medyan": 0.0243132,
+        "ortalama": 0.0239186,
+        "standart_sapma": 0.0023580084817489523
+      },
+      "metin_saniye": {
+        "adet": 5,
+        "medyan": 123.38976358521298,
+        "ortalama": 126.6973184206231,
+        "standart_sapma": 12.930220139706105
+      },
+      "embedding_boyutu": {
+        "adet": 5,
+        "medyan": 2048,
+        "ortalama": 2048.0,
+        "standart_sapma": 0.0
+      },
+      "kosinüs_benzer_metin": {
+        "adet": 5,
+        "medyan": 0.9244950433838781,
+        "ortalama": 0.9244950433838781,
+        "standart_sapma": 0.0
+      },
+      "kosinüs_farklı_metin": {
+        "adet": 5,
+        "medyan": 0.23090402435901777,
+        "ortalama": 0.23090402435901777,
+        "standart_sapma": 0.0
+      }
+    }
+  }
+}
