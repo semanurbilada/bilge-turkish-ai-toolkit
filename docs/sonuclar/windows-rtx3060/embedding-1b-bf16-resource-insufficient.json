@@ -1,0 +1,99 @@
+{
+  "tarih_utc": "2026-12-14T00:19:47.998943+00:00",
+  "durum": "kaynak yetersiz",
+  "hata": "Kullanılabilir RAM 0.89 GiB, CPU FP32 için tahmini gereksinim 6.64 GiB. Ölçülen boş VRAM 6.04 GiB, tam GPU yüklemesi için 3.73 GiB.",
+  "araç_sürümü": "0.1.0",
+  "test_girdisi_sürümü": 2,
+  "test_girdileri": [
+    "Ankara, Türkiye’nin başkentidir.",
+    "Türkiye’nin başkenti Ankara’dır.",
+    "Bir bardak su içtim."
+  ],
+  "model": "Bilge-embedding-1B",
+  "kurulum": "toolkit-bilge-embedding-1b-660dccf425c9af73-512",
+  "arka_uç": "embedding",
+  "kaynak": "yerel klasör",
+  "görev": "embedding",
+  "arka_uç_sürümü": null,
+  "revizyon": null,
+  "sha256": "660dccf425c9af735a55a6c0bc92e31213a9a257af8af4169826a3a8cd82334b",
+  "nicemleme": "belirlenemedi",
+  "model_bayt": 2536132168,
+  "bağlam": 512,
+  "tekrar_sayısı": 5,
+  "ısınma_turu": 1,
+  "tamamlanan_ısınma": 0,
+  "ilk_yükleme_s": null,
+  "parti_boyutu": 3,
+  "cihaz": null,
+  "gpu_oranı": null,
+  "çıktı_token_sınırı": null,
+  "seed": null,
+  "üretim_ayarları": null,
+  "embedding_ayarları": {
+    "normalize_embeddings": true,
+    "batch_size": 3
+  },
+  "örneklenen_en_yüksek_ram_bayt": 531914752,
+  "örneklenen_en_yüksek_vram_bayt": null,
+  "ollama_ayrılan_vram_bayt": null,
+  "donanım": {
+    "işletim_sistemi": "Windows",
+    "sürüm": "10 (10.0.19045)",
+    "işlemci": "AMD Ryzen 5 5600 6-Core Processor              ",
+    "mimari": "x86_64",
+    "fiziksel_çekirdek": 6,
+    "mantıksal_çekirdek": 12,
+    "toplam_ram_bayt": 17089961984,
+    "başlangıç_boş_ram_bayt": 1348956160,
+    "birleşik_bellek_bayt": null,
+    "gpu": [
+      {
+        "ad": "NVIDIA GeForce RTX 3060",
+        "toplam_vram_bayt": 12884901888,
+        "başlangıç_boş_vram_bayt": 6457131008
+      }
+    ],
+    "nvidia_sürücüsü": true,
+    "metal": null,
+    "python": "3.12.8"
+  },
+  "ölçümler": [
+    {
+      "tekrar": 1,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "atlandı",
+      "aşama": "sıcak"
+    },
+    {
+      "tekrar": 2,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "atlandı",
+      "aşama": "sıcak"
+    },
+    {
+      "tekrar": 3,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "atlandı",
+      "aşama": "sıcak"
+    },
+    {
+      "tekrar": 4,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "atlandı",
+      "aşama": "sıcak"
+    },
+    {
+      "tekrar": 5,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "atlandı",
+      "aşama": "sıcak"
+    }
+  ],
+  "istatistikler": {}
+}

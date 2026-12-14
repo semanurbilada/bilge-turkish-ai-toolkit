@@ -1,0 +1,157 @@
+{
+  "tarih_utc": "2026-12-14T00:22:55.878946+00:00",
+  "durum": "başarılı",
+  "hata": null,
+  "araç_sürümü": "0.1.0",
+  "test_girdisi_sürümü": 2,
+  "test_girdileri": [
+    "Ankara, Türkiye’nin başkentidir.",
+    "Türkiye’nin başkenti Ankara’dır.",
+    "Bir bardak su içtim."
+  ],
+  "model": "Bilge-embedding-1B",
+  "kurulum": "toolkit-bilge-embedding-1b-660dccf425c9af73-512",
+  "arka_uç": "embedding",
+  "kaynak": "yerel klasör",
+  "görev": "embedding",
+  "arka_uç_sürümü": "sentence-transformers 5.7.0 / PyTorch 2.11.0+cu128",
+  "revizyon": null,
+  "sha256": "660dccf425c9af735a55a6c0bc92e31213a9a257af8af4169826a3a8cd82334b",
+  "nicemleme": "belirlenemedi",
+  "model_bayt": 2536132168,
+  "bağlam": 512,
+  "tekrar_sayısı": 5,
+  "ısınma_turu": 1,
+  "tamamlanan_ısınma": 1,
+  "ilk_yükleme_s": 9.676610399998026,
+  "parti_boyutu": 3,
+  "cihaz": "cuda:0",
+  "gpu_oranı": null,
+  "çıktı_token_sınırı": null,
+  "seed": null,
+  "üretim_ayarları": null,
+  "embedding_ayarları": {
+    "normalize_embeddings": true,
+    "batch_size": 3
+  },
+  "örneklenen_en_yüksek_ram_bayt": 3293184000,
+  "örneklenen_en_yüksek_vram_bayt": null,
+  "ollama_ayrılan_vram_bayt": null,
+  "donanım": {
+    "işletim_sistemi": "Windows",
+    "sürüm": "10 (10.0.19045)",
+    "işlemci": "AMD Ryzen 5 5600 6-Core Processor              ",
+    "mimari": "x86_64",
+    "fiziksel_çekirdek": 6,
+    "mantıksal_çekirdek": 12,
+    "toplam_ram_bayt": 17089961984,
+    "başlangıç_boş_ram_bayt": 7527763968,
+    "birleşik_bellek_bayt": null,
+    "gpu": [
+      {
+        "ad": "NVIDIA GeForce RTX 3060",
+        "toplam_vram_bayt": 12884901888,
+        "başlangıç_boş_vram_bayt": 11895046144
+      }
+    ],
+    "nvidia_sürücüsü": true,
+    "metal": null,
+    "python": "3.12.8"
+  },
+  "ölçümler": [
+    {
+      "tekrar": 1,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "embedding_s": 0.018587699996714946,
+      "metin_saniye": 161.39705291833837,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.921571175072196,
+      "kosinüs_farklı_metin": 0.22231270948698964
+    },
+    {
+      "tekrar": 2,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "embedding_s": 0.017489199999545235,
+      "metin_saniye": 171.53443268291332,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.921571175072196,
+      "kosinüs_farklı_metin": 0.22231270948698964
+    },
+    {
+      "tekrar": 3,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "embedding_s": 0.01750420000462327,
+      "metin_saniye": 171.38743839807756,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.921571175072196,
+      "kosinüs_farklı_metin": 0.22231270948698964
+    },
+    {
+      "tekrar": 4,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "embedding_s": 0.019403799997235183,
+      "metin_saniye": 154.60889106399082,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.921571175072196,
+      "kosinüs_farklı_metin": 0.22231270948698964
+    },
+    {
+      "tekrar": 5,
+      "girdi": 1,
+      "profil": "üçlü",
+      "durum": "başarılı",
+      "aşama": "sıcak",
+      "embedding_s": 0.014989299997978378,
+      "metin_saniye": 200.14276853519598,
+      "embedding_boyutu": 2048,
+      "kosinüs_benzer_metin": 0.921571175072196,
+      "kosinüs_farklı_metin": 0.22231270948698964
+    }
+  ],
+  "istatistikler": {
+    "sıcak/üçlü": {
+      "embedding_s": {
+        "adet": 5,
+        "medyan": 0.01750420000462327,
+        "ortalama": 0.017594839999219403,
+        "standart_sapma": 0.001487704363458461
+      },
+      "metin_saniye": {
+        "adet": 5,
+        "medyan": 171.38743839807756,
+        "ortalama": 171.81411671970324,
+        "standart_sapma": 15.539033427724465
+      },
+      "embedding_boyutu": {
+        "adet": 5,
+        "medyan": 2048,
+        "ortalama": 2048.0,
+        "standart_sapma": 0.0
+      },
+      "kosinüs_benzer_metin": {
+        "adet": 5,
+        "medyan": 0.921571175072196,
+        "ortalama": 0.921571175072196,
+        "standart_sapma": 0.0
+      },
+      "kosinüs_farklı_metin": {
+        "adet": 5,
+        "medyan": 0.22231270948698964,
+        "ortalama": 0.2223127094869896,
+        "standart_sapma": 0.0
+      }
+    }
+  }
+}
