@@ -16,3 +16,7 @@ dist/
 *.token
 results/*
 !results/.gitkeep
+.ipynb_checkpoints/
+notebooks/**/results/
+notebooks/**/Bilge-*.csv
+notebooks/**/Bilge-*.json

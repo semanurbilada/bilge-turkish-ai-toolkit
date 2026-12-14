@@ -25,7 +25,19 @@ TÜBİTAK BİLGEM tarafından yayımlanan Bilge Türkçe yapay zekâ modelleri i
 > TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir.
 > Model ağırlıkları kendi lisans koşullarına tabidir.
 
-**[İlk gerçek ölçümler](docs/sonuclar/README.md)** · Linux CPU üzerinde iki Bilge-9B-base türevi metin üretti. Bilge-embedding-1B türevi 2048 boyutlu vektörler üretti. Windows ve macOS için model çalıştırma testleri bekleniyor.
+**[İlk gerçek ölçümler](docs/sonuclar/README.md)** · Linux CPU üzerinde iki Bilge-9B-base türevi metin üretti. Bilge-embedding-1B türevi 2048 boyutlu vektörler üretti. [Windows RTX 3060 sonuçları](docs/sonuclar/windows-rtx3060/) da yayımlandı. macOS için model çalıştırma testi bekleniyor.
+
+## Google Colab'da deneyin
+
+Yerel kurulum gerekmez. Aşağıdaki bağlantılar `main` dalındaki bağımsız notebookları açar. Her resmî model için Hugging Face erişimi gerekir.
+
+| Model | Canlı deneme ve ölçüm | Colab |
+| --- | --- | --- |
+| Bilge-embedding-1B | Belge arama, cümle benzerliği ve Türkçe STS-B | [![1B modelini Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/semanurbilada/bilge-turkish-ai-toolkit/blob/main/notebooks/01_bilge_embedding_1b.ipynb) |
+| Bilge-9B-base | Metin tamamlama, perplexity ve Türkçe XCOPA alt kümesi | [![9B modelini Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/semanurbilada/bilge-turkish-ai-toolkit/blob/main/notebooks/02_bilge_9b_base.ipynb) |
+| Bilge-gemma3-27b-translate | Türkçe ↔ İngilizce çeviri, BLEU ve chrF++ | [![27B modelini Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/semanurbilada/bilge-turkish-ai-toolkit/blob/main/notebooks/03_bilge_gemma3_27b_translate.ipynb) |
+
+Tek T4 ile önce 1B'yi deneyin. 9B için 4 bit yükleme seçeneği var. 27B daha büyük bir GPU gerektirir. [Kurulum, testler ve `experiments` bağlantıları](notebooks/README.md)
 
 ## Özellikler
 
