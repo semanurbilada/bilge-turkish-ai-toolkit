@@ -305,7 +305,88 @@ Fiziksel cihazlarda doğrulama durumu
 | Windows PC | 8 GiB | — | — | — | Test bekliyor |
 | Windows PC | 16 GiB | — | — | — | Test bekliyor |
 
-Fiziksel cihaz testleri tamamlandıkça gerçek performans ölçümleri paylaşılacaktır.
+
+## Fiziksel Cihaz Doğrulaması — Windows
+
+Test tarihi: 13–14 Aralık 2026
+
+### Deney Ortamı
+
+| Bileşen | Konfigürasyon |
+| --- | --- |
+| İşletim sistemi | Windows 10 x64 |
+| CPU | AMD Ryzen 5 5600 |
+| RAM | 16 GiB |
+| GPU | NVIDIA RTX 3060 |
+| VRAM | 12 GiB |
+| Python | 3.12.8 |
+| Ollama | 0.40.22 |
+| PyTorch | 2.11.0+cu128 |
+| Sentence Transformers | 5.7.0 |
+| Context length | 512 |
+| Warm-up | 1 |
+| Ölçüm tekrarı | Profil başına 5 |
+
+### Metin Üretimi Performansı
+
+| Model | Nicemleme | Profil | Medyan token/s | TTFT |
+| --- | --- | --- | ---: | ---: |
+| Bilge-9B-base | Q4_K_M | Kısa | 56.453 | 32 ms |
+| Bilge-9B-base | Q4_K_M | Orta | 53.971 | 26 ms |
+
+### Embedding Performansı
+
+| Metrik | Q4_K_M GGUF | Orijinal BF16 |
+| --- | ---: | ---: |
+| Backend | Ollama | Sentence Transformers |
+| Medyan metin/s | 123.390 | 171.104 |
+| Medyan embedding süresi | 0.024 s | 0.018 s |
+| Örneklenen maksimum RAM | 1.30 GiB | 3.06 GiB |
+| Embedding boyutu | 2048 | 2048 |
+| Benzer metin kosinüsü | 0.924 | 0.922 |
+| Farklı metin kosinüsü | 0.231 | 0.222 |
+
+### Model Kaynakları
+
+- Bilge-9B-base Q4_K_M: AKYWorks topluluk dağıtımı.
+- Bilge-embedding-1B Q4_K_M: risorc topluluk dağıtımı.
+- Bilge-embedding-1B BF16: TÜBİTAK BİLGEM resmî ağırlıkları.
+
+Orijinal embedding model revizyonu:
+
+fe3d333f21dca7dc28d62bffc9d9a8660f2efd16
+
+### Doğrulanan İşlevler
+
+- [x] Donanıma göre otomatik model seçimi
+- [x] Hesapsız topluluk GGUF indirme ve kurulum
+- [x] SHA-256 dosya bütünlüğü denetimi
+- [x] Model önbelleğinin yeniden kullanılması
+- [x] Bilge-9B-base Q4_K_M GPU inference
+- [x] Bilge-embedding-1B Q4_K_M GPU inference
+- [x] Orijinal Bilge-embedding-1B BF16 GPU inference
+- [x] Orijinal modelin yerel Safetensors klasöründen kurulumu
+- [x] Hugging Face çevrimdışı modunda orijinal model inference
+- [x] JSON ve CSV benchmark çıktıları
+- [ ] Temiz cihazda tam otomatik Ollama kurulumu
+- [ ] macOS uçtan uca inference doğrulaması
+- [ ] Orijinal Bilge-9B-base BF16 inference
+- [ ] Kapsamlı model kalitesi benchmark'ları
+
+### Deneysel Sınırlamalar
+
+Bu sonuçlar sıcak inference koşullarında gerçekleştirilen ön performans ölçümleridir.
+
+Embedding karşılaştırmasında backend ve model formatı farklılıkları bulunduğundan hız farkı yalnızca nicemleme etkisi olarak yorumlanmamalıdır.
+
+Windows WDDM altında süreç bazlı maksimum VRAM ölçülememiştir.
+
+Orijinal BF16 model yerel dosyalardan çalıştırılmıştır.
+
+Farklı bilgisayarlara dağıtım, modelin lisans ve paylaşım koşullarına tabidir.
+
+Ham deney sonuçları:
+[Windows RTX 3060](docs/sonuclar/windows-rtx3060/)
 
 ## 8. Sık Karşılaşılan Sorunlar
 
