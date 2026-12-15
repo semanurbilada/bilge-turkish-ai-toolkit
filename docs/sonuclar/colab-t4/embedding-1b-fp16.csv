@@ -1,0 +1,21 @@
+﻿model,revision,cihaz,mod,test,olcum,deger
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,soru,12
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,belge,12
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,veri_sha256,48e982561d7762b2a72395c78752d55eb6e2ce02bfb66222124481501d66c9ec
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,isabet_at_1,1.0
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,recall_at_3,1.0
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama,mrr,1.0
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,belge_hizi,tekrar,5
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,belge_hizi,grup,8
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,belge_hizi,belge,12
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,belge_hizi,medyan_belge_sn,248.6989006143883
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,belge_hizi,tepe_vram_gib,2.376
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama_hizi,tekrar,5
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama_hizi,grup,1
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama_hizi,belge,12
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama_hizi,medyan_gecikme_ms,20.8622820000528
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,arama_hizi,tepe_vram_gib,2.372
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,sts_tr_test,cift_sayisi,1379
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,sts_tr_test,dosya_sha256,38a1ceb87f78010bbda13f94de75b23d8772a4259015e9633feb01df6bf85798
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,sts_tr_test,spearman,0.8405884596160873
+BILGEM-AI/Bilge-embedding-1B,fe80faa4a8fbf0844916e9e6933da7984f9ec229,Tesla T4,tam,sts_tr_test,pearson,0.8271395690991283

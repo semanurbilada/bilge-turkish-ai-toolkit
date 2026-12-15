@@ -50,6 +50,10 @@ RAM, ilgili süreçlerin RSS değerlerinin yaklaşık 250 ms aralıkla örneklen
 
 Python arka uçlarında cihaz, yüklenen modelden okunur. [Ollama’nın çalışma kaydı](https://docs.ollama.com/api/ps) bulunursa `gpu_oranı` model belleğinin GPU’ya ayrılan payını gösterir. GPU’nun hesaplama yükü bu değerden anlaşılamaz. Ollama’nın bildirdiği bellek ile süreçlerin örneklenen VRAM değerleri ayrı tutulur.
 
+## Notebook ölçümleri
+
+[Bağımsız notebooklar](../notebooks/README.md) kendi testlerini ve JSON/CSV biçimini kullanır. [Colab T4 raporunda](sonuclar/colab-t4/README.md) Türkçe STS-B korelasyonları, 12 belgede arama başarısı ve iki ayrı hız ölçümü bulunur. Notebookta grup boyutu en fazla 8, CLI'da 3 metindir. Bu yüzden iki rapordaki metin/sn değerlerini karşılaştırırken aynı girdiler ve grup boyutuyla tekrar ölçüm yapın.
+
 ## İleride
 
-Akademik değerlendirme için Türkçe bilgi ve anlama görevlerinde TurkishMMLU ve Cetvel, embedding için TR-TEB veya TR-MTEB, çeviride SacreBLEU değerlendirilebilir. Şu an bu araçlar kurulmaz.
+CLI için Türkçe bilgi ve anlama görevlerinde TurkishMMLU ve Cetvel, embedding için TR-TEB veya TR-MTEB, çeviride SacreBLEU değerlendirilebilir. Şu an CLI bu araçları kurmaz.
