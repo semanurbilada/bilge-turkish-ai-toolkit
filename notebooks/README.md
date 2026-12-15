@@ -28,7 +28,9 @@ Her notebook tek başına çalışır. Repoyu klonlamak veya `bilge` komutunu ku
 
 ¹ Paketler kurulduktan sonra her modelin önbelleği için ayrı ayrı önerilen alan. [NF4](https://huggingface.co/docs/transformers/quantization/bitsandbytes) yükleme sırasında uygulanır. Kaynak ağırlıkların tamamı önce diske iner. [T4'ün 16 GB belleği](https://www.nvidia.com/en-us/data-center/tesla-t4/) 27B için belirlenen 20 GiB boş VRAM eşiğinin altında kalır. Bu notebook o durumda modeli indirmeden durur.
 
-Tablodaki FP16 ve NF4 seçenekleri kısa girdiler için tahmindir. Bu notebookların gerçek Bilge ağırlıklarıyla Colab GPU ölçümü bekleniyor. Modelin belleğe sığması sürücü, paket sürümleri, boş VRAM ve girdi uzunluğuna bağlıdır.
+**Colab'da doğrulanan yapılandırma** · Bilge-embedding-1B, Tesla T4 üzerinde FP16 ile çalıştı. [1.379 cümle çiftinin sonuçları, hız ölçümleri ve ham raporlar](../docs/sonuclar/colab-t4/README.md)
+
+9B ve 27B için NF4 önerileri kısa girdilere dayalı tahminlerdir. Colab'da henüz doğrulanmadılar. Modelin belleğe sığması sürücü, paket sürümleri, boş VRAM ve girdi uzunluğuna bağlıdır.
 
 ## İlk çalıştırma
 

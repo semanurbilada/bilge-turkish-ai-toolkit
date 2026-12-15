@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## 15 Aralık 2026 · Colab doğrulaması
+
+- Bilge-embedding-1B notebooku artık Git LFS üzerinden indirilen `tokenizer.json` dosyasının içerik SHA-256 özetini denetliyor.
+- [Tesla T4 üzerinde FP16 ölçümleri](docs/sonuclar/colab-t4/README.md) yayımlandı. Rapor Türkçe STS-B testindeki 1.379 çifti, 12 soruluk arama testini ve beş tekrarlı hız ölçümlerini kapsıyor.
+
 ## 13 Aralık 2026 · Alfa güncellemesi
 
 - Windows 10/11 sürüm ve x64 mimari denetimi düzeltildi. Kurucular UTF-8, PATH dışı Python konumları ve etkinleştirmesiz komutlar için güncellendi.

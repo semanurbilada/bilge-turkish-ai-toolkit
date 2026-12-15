@@ -1,10 +1,20 @@
-# İlk gerçek Bilge ölçümleri
+# Bilge ölçüm arşivi
 
-[Bilge ile geliştirilmiştir](https://bilge.gov.tr/license/) · 13 Aralık 2026
+[Bilge ile geliştirilmiştir](https://bilge.gov.tr/license/)
+
+| Ortam | Tarih | Kapsam |
+| --- | --- | --- |
+| [Google Colab · Tesla T4](colab-t4/README.md) | 14 Aralık 2026 | Resmî embedding 1B, FP16. Türkçe STS-B, belge arama, hız ve bellek |
+| [Windows · RTX 3060](windows-rtx3060/) | 13–14 Aralık 2026 | 9B ve embedding 1B için GGUF, embedding 1B için BF16 |
+| [Linux · CPU](#linux-cpu) | 13 Aralık 2026 | 9B ve embedding 1B topluluk sürümleriyle Ollama |
+
+Model sürümü, girdi uzunluğu, grup boyutu ve ölçüm yöntemi ortamlar arasında değişiyor. Hızları doğrudan karşılaştırmak için aynı testi aynı ayarlarla tekrarlayın.
+
+## Linux CPU
 
 Tek bir Linux x86_64 geliştirme ortamında CPU ile çalıştırıldı. Intel Xeon Platinum 8370C, 2 mantıksal işlemci, 7,76 GiB RAM, Python 3.14.2 ve Ollama 0.40.22 kullanıldı. GPU yoktu. İlk iki raporda işlemci adı yerine mimari kaydedildi. Sonraki ölçümde Linux işlemci adı tespiti düzeltildi.
 
-## Metin tamamlama
+### Metin tamamlama
 
 Her model için profil 2, 512 token bağlam, 48 çıktı tokenı, 2 tur ve 0 ısınma turu kullanıldı. İlk kısa istek soğuk, diğer üç istek sıcak. Hızlar sunucunun bildirdiği üretim süresine göre hesaplandı.
 
@@ -19,10 +29,10 @@ Her model için profil 2, 512 token bağlam, 48 çıktı tokenı, 2 tur ve 0 ıs
 - AKYWorks Q4_K_M modelinde ilk yükleme işlemi sonlandı. Önceden içe aktarılan dosya, belleğe eşleme ve 64 tokenlık işleme grubu ile metin üretti. SHA-256 eşleşmesi ve gerçek çalışma testi sonrası geçici kayıt üzerinden `bilge benchmark` çalıştırıldı. Bu cihazın boş RAM’i otomatik Q4 öneri eşiğinin altındaydı.
 - Q3_K_S, `bilge setup --auto --quantization Q3_K_S --context 512` ile yeni veri klasörüne indirildi. Bütünlük denetimi, içe aktarma, metin üretimi, kayıt, `bilge run` ve `bilge benchmark` başarılı oldu.
 
-## Embedding
+### Embedding
 
 [risorc Q4_K_M JSON](embedding-1b-q4_k_m.json) · [CSV](embedding-1b-q4_k_m.csv)
 
 `bilge setup --auto --purpose embedding --context 512` ile temiz bir araç takımı veri dizininde hesapsız indirme, bütünlük kontrolü, mevcut Ollama aktarımının doğrulanması ve çalışma testi tamamlandı. İlk içe aktarma ayrıca sınandı. Üç metinlik grupta her vektör 2048 boyutluydu. Üç turun ilkinde model 1,345 saniyede yüklendi. İki sıcak turun medyanı 3,63 metin/sn, örneklenen en yüksek RSS 1,31 GiB oldu. Kosinüs benzerlikleri benzer cümlelerde 0,923 ve farklı cümlelerde 0,230 çıktı. Bunlar yalnızca bu üç metnin sonuçlarıdır.
 
-Her iki model için [kaynak denetimini](../kaynaklar.md), [ölçüm yöntemini](../olcum.md) ve [cihazda tekrar etme adımlarını](../kurulum.md) inceleyin. Windows, Apple Silicon, Intel Mac, Chatbox AI ve LM Studio için fiziksel cihaz ölçümleri bekleniyor.
+Her iki model için [kaynak denetimini](../kaynaklar.md), [ölçüm yöntemini](../olcum.md) ve [cihazda tekrar etme adımlarını](../kurulum.md) inceleyin.

@@ -1,5 +1,7 @@
 """Colab bağlantılarını ve paylaşım ayarlarını model çalıştırmadan denetle."""
 
+import ast
+import hashlib
 import json
 import re
 import unittest
@@ -47,3 +49,17 @@ class NotebookTests(unittest.TestCase):
         code = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
         defaults = re.findall(r"^KODU_INCELEDIM_VE_ONAYLIYORUM\s*=\s*(\w+)", code, re.MULTILINE)
         self.assertEqual(defaults, ["False"], "Özel kod onayını paylaşmadan önce False yapın.")
+
+    def test_embedding_tokenizer_uses_lfs_content_hash(self):
+        data = json.loads((NOTEBOOKS / PUBLIC[0]).read_text(encoding="utf-8"))
+        cell = next(c for c in data["cells"] if "def kod_dogrula(" in "".join(c["source"]))
+        tree = ast.parse("".join(cell["source"]))
+        hashes = next(ast.literal_eval(node.value) for node in ast.walk(tree)
+                      if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                      and node.targets[0].id == "beklenen")
+        digest = hashes["tokenizer.json"]
+        self.assertRegex(digest, r"^sha256:[0-9a-f]{64}$")
+        # Sabit sürümdeki Git blob kimliği, indirilen JSON'un değil LFS işaretçisinin özetidir.
+        pointer = f"version https://git-lfs.github.com/spec/v1\noid {digest}\nsize 10857680\n".encode()
+        blob = hashlib.sha1(f"blob {len(pointer)}\0".encode() + pointer).hexdigest()
+        self.assertEqual(blob, "f3c03b70d3b209396b15dd32ce0294ebe40b32fa")

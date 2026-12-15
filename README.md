@@ -25,7 +25,7 @@ TÜBİTAK BİLGEM tarafından yayımlanan Bilge Türkçe yapay zekâ modelleri i
 > TÜBİTAK veya BİLGEM'in resmî bir ürünü değildir.
 > Model ağırlıkları kendi lisans koşullarına tabidir.
 
-**[İlk gerçek ölçümler](docs/sonuclar/README.md)** · Linux CPU üzerinde iki Bilge-9B-base türevi metin üretti. Bilge-embedding-1B türevi 2048 boyutlu vektörler üretti. [Windows RTX 3060 sonuçları](docs/sonuclar/windows-rtx3060/) da yayımlandı. macOS için model çalıştırma testi bekleniyor.
+**Ölçüm sonuçları** · [Colab Tesla T4](docs/sonuclar/colab-t4/README.md) · [Windows RTX 3060](docs/sonuclar/windows-rtx3060/) · [Linux CPU](docs/sonuclar/README.md)
 
 ## Google Colab'da deneyin
 
@@ -37,7 +37,7 @@ Yerel kurulum gerekmez. Aşağıdaki bağlantılar `main` dalındaki bağımsız
 | Bilge-9B-base | Metin tamamlama, perplexity ve Türkçe XCOPA alt kümesi | [![9B modelini Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/semanurbilada/bilge-turkish-ai-toolkit/blob/main/notebooks/02_bilge_9b_base.ipynb) |
 | Bilge-gemma3-27b-translate | Türkçe ↔ İngilizce çeviri, BLEU ve chrF++ | [![27B modelini Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/semanurbilada/bilge-turkish-ai-toolkit/blob/main/notebooks/03_bilge_gemma3_27b_translate.ipynb) |
 
-Tek T4 ile önce 1B'yi deneyin. 9B için 4 bit yükleme seçeneği var. 27B daha büyük bir GPU gerektirir. [Kurulum, testler ve `experiments` bağlantıları](notebooks/README.md)
+Tek T4 üzerinde Bilge-embedding-1B, FP16 ile Türkçe STS-B testindeki 1.379 cümle çiftini işledi. 9B için 4 bit yükleme seçeneği var. 27B daha büyük bir GPU gerektirir. [Kurulum, testler ve `experiments` bağlantıları](notebooks/README.md)
 
 ## Özellikler
 
@@ -58,7 +58,7 @@ Tek T4 ile önce 1B'yi deneyin. 9B için 4 bit yükleme seçeneği var. 27B daha
 | --- | --- | --- |
 | macOS 14+ | Apple Silicon | İlk CLI testleri başarılı |
 | macOS 14+ | Intel x64 | Fiziksel cihaz testi bekliyor |
-| Windows 10 | x64 | İlk CLI ve sanal ortam testleri başarılı. Düzeltilen sürüm tespitinin cihazda tekrarı bekleniyor |
+| Windows 10 | x64 | RTX 3060 ile 9B metin üretimi ve 1B embedding [testleri tamamlandı](docs/sonuclar/windows-rtx3060/) |
 | Windows 11 | x64 | Fiziksel cihaz testi bekliyor |
 
 ## 1. Başlangıç
@@ -254,13 +254,23 @@ Benchmark kapsamında model türüne ve inference backend'ine bağlı olarak aş
 
 Sonuçlar JSON ve UTF-8 CSV dosyalarına kaydedilir. Soğuk ve sıcak istekler, kısa ve orta girdiler ayrı özetlenir. İsteğe bağlı `--warmup 1` bir ölçüm dışı tur ekler. Bu kısa testler yerel çıkarım hızını ve çalışabilirliği değerlendirir. Dil kalitesi veya MLPerf sertifikası ölçülmez.
 
-[İlk ölçümlerin ham dosyaları](docs/sonuclar/README.md) · [Q3–Q8 karşılaştırma komutları](docs/kurulum.md#9b-sürümlerini-karşılaştırma)
+[Ölçüm arşivi](docs/sonuclar/README.md) · [Q3–Q8 karşılaştırma komutları](docs/kurulum.md#9b-sürümlerini-karşılaştırma)
 
 Ölçülemeyen değerler gerçek ölçüm gibi raporlanmaz.
 
 [Benchmark metodolojisi](docs/olcum.md)
 
 ## 7. Doğrulama ve Test Sonuçları
+
+### Google Colab · Bilge-embedding-1B
+
+14 Aralık 2026'da resmî model, Tesla T4 üzerinde FP16 ile çalıştı. Türkçe STS-B testindeki **1.379 cümle çifti** için modelin benzerlik puanları ile referans puanlar arasındaki Spearman korelasyonu **0,8406**, Pearson korelasyonu **0,8271** oldu.
+
+![Türkçe STS-B korelasyonları ve beş hız ölçümü. 12 belgenin medyan kodlama süresi 48,25 ms, hazır dizinde tek sorgunun medyan arama süresi 20,86 ms.](docs/sonuclar/colab-t4/embedding-1b-fp16.svg)
+
+Ayrı bir arama testinde model 12 sorunun tamamında doğru belgeyi ilk sıraya yerleştirdi. Bu 12 kısa belge için medyan kodlama hızı **248,70 belge/sn** oldu. Hazır dizinde aynı soruyu beş kez aradığımızda medyan gecikme **20,86 ms** ölçüldü.
+
+[Deney koşulları ve sonuçların yorumu](docs/sonuclar/colab-t4/README.md) · [JSON](docs/sonuclar/colab-t4/embedding-1b-fp16.json) · [CSV](docs/sonuclar/colab-t4/embedding-1b-fp16.csv)
 
 ### İlk Fiziksel Cihaz Doğrulaması
 
@@ -315,7 +325,7 @@ Fiziksel cihazlarda doğrulama durumu
 | --- | --- | --- | --- | --- | --- |
 | Apple M1 | 16 GiB | — | — | — | Test bekliyor |
 | Windows PC | 8 GiB | — | — | — | Test bekliyor |
-| Windows PC | 16 GiB | — | — | — | Test bekliyor |
+| Windows PC · RTX 3060 | 16 GiB | [Bilge-9B-base](docs/sonuclar/windows-rtx3060/9b-base-q4_k_m.json) | Q4_K_M | Ollama | Kısa 56,45 · Orta 53,97 |
 
 
 ## Fiziksel Cihaz Doğrulaması — Windows
@@ -490,7 +500,9 @@ python -m pytest -q
 - [x] İlk Apple Silicon CLI doğrulaması
 - [x] Windows üzerinde izole Python ortamı doğrulaması
 - [x] Linux CPU üzerinde 9B ve embedding 1B topluluk sürümlerinin gerçek çıkarım testleri
-- [ ] Windows ve macOS üzerinde model çalıştırma ve hız ölçümü
+- [x] Google Colab Tesla T4 üzerinde resmî Bilge-embedding-1B ile Türkçe STS-B, arama ve hız testleri
+- [x] Windows 10 üzerinde 16 GiB RAM ve RTX 3060 ile model çalıştırma ve hız ölçümü
+- [ ] 8 GiB RAM'li Windows cihazda ve macOS üzerinde model çalıştırma ve hız ölçümü
 - [ ] Q3_K_M, Q5_K_M, Q6_K ve Q8_0 ile ek çalışma testleri
 - [ ] Chatbox AI ve LM Studio uçtan uca testleri
 - [ ] Karşılaştırmalı benchmark sonuçları
