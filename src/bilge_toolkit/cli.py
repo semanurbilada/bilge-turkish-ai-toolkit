@@ -22,6 +22,7 @@ from .installer import Setup, install, online_plans, setup_plan
 from .integrations import configure_ui, ui_instructions
 from .model_manager import choose_installed, installed_models, snapshot_artifact
 from .recommendation import Decision
+from bilge_toolkit import installer
 
 typer.rich_utils.COMMANDS_PANEL_TITLE = "Komutlar"
 typer.rich_utils.OPTIONS_PANEL_TITLE = "Seçenekler"
@@ -133,32 +134,62 @@ def models() -> None:
     console.print(table)
     for model in catalog():
         if model.url:
-            console.print(f"{model.key} • Resmî • {model.url}")
+            console.print(f"{model.key} • Resmî TÜBİTAK BİLGEM • {model.url}")
+
         for repo in dict.fromkeys(entry.repo for entry in model.community):
             entries = [entry for entry in model.community if entry.repo == repo]
             formats = ", ".join(entry.quantization for entry in entries)
-            console.print(f"{model.key} • Hesapsız topluluk GGUF • {formats} • {entries[0].url}")
+
+            console.print(
+                f"{model.key} • Hesapsız topluluk GGUF (resmî olmayan dağıtım)"
+                f"• {formats} • {entries[0].url}"
+            )
     console.print(f"Model koşulları ve atıf {LICENSE_URL}")
     for record in installed_models():
         console.print(f"Kurulu {record.name} • {record.backend} • {record.quantization} • {record.source}")
 
+def decision_source(item: Decision, *, local_file: bool = False) -> str:
+    """Model ağırlıklarının dağıtım kaynağını açıklar."""
+    if local_file:
+        return "Yerel dosya (dağıtım kaynağı doğrulanmadı)"
+
+    if item.community:
+        return ("Hesapsız topluluk GGUF (resmî olmayan dağıtım)"f"• {item.community.repo}")
+
+    if item.model.repo:
+        access = (
+            "erişim onayı gerekli"
+            if item.model.gated
+            else "açık erişim"
+        )
+        return f"Resmî TÜBİTAK BİLGEM • {access}"
+    return "Resmî ağırlık adresi doğrulanmadı"
 
 BACKENDS = {"ollama": "Ollama", "embedding": "Sentence Transformers", "transformers": "Transformers"}
 
 
-def show_decisions(selected: Decision | None, decisions: list[Decision], purpose: str) -> None:
+def show_decisions(
+    selected: Decision | None,
+    decisions: list[Decision],
+    purpose: str,
+    *,
+    local_file: bool = False,
+) -> None:
     if selected:
         console.print(f"Önerilen {selected.model.name} ({selected.model.parameters_b:g} milyar parametre)")
         console.print(f"Amaç {selected.model.description}. Arka uç {BACKENDS[selected.backend]}.")
-        source = "Resmî Hugging Face deposu, erişim onaylı" if selected.download else "Yerel dosya"
-        if selected.community:
-            source = f"Hesapsız topluluk GGUF • {selected.community.repo}"
+        source = decision_source(
+            selected,
+            local_file=local_file,
+        )
         console.print(f"Kaynak {source}. Nicemleme {value(selected.quantization)}. Bağlam {selected.context} token.")
+        
         if selected.community:
             console.print(f"Sabit sürüm {selected.community.url}")
             console.print("llama-bpe bazı kesme işaretli sözcükleri özgün modelden farklı bölebilir.")
             if not selected.download:
                 console.print("Önbellekteki GGUF dosyasının bütünlüğü yeniden denetlenecek.")
+        
         if selected.model.kind == "temel":
             console.print("Bu temel model verilen metni devam ettirir. Sohbet için eğitilmemiştir.")
         console.print(
@@ -187,13 +218,26 @@ def show_decisions(selected: Decision | None, decisions: list[Decision], purpose
         console.print(f"“{purpose}” için erişilebilir bir Bilge modeli doğrulanmadı.")
     else:
         console.print(f"“{purpose}” için mevcut cihazda uygun kurulum bulunamadı.")
+
     for item in decisions:
         if item == selected:
             continue
-        if selected and (item.fits or not item.community):
-            continue
-        label = item.quantization if item.community else "resmî"
-        console.print(f"• {item.model.name} ({label}) — {' '.join(item.reasons)}")
+
+        label = decision_source(
+            item,
+            local_file=local_file,
+        )
+
+        if item.community:
+            label += f" • {item.community.quantization}"
+
+        if item.fits:
+            console.print(f"• {item.model.name} ({label}) — Uyumlu alternatif.")
+        else:
+            console.print(
+                f"• {item.model.name} ({label}) — "
+                f"{' '.join(item.reasons)}"
+            )
 
 
 @app.command(cls=TurkishCommand)
@@ -274,7 +318,14 @@ def setup(
         options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
                         trust_code, download_only, revision, install_apps or not file, quantization)
         selected, decisions = setup_plan(options, hardware)
-        show_decisions(selected, decisions, purpose)
+        
+        show_decisions(
+            selected,
+            decisions,
+            purpose,
+            local_file=options.path is not None,
+        )
+
         if selected or not choose_purpose:
             break
         if not confirm("Başka bir kullanım amacı denensin mi?"):
