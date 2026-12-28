@@ -107,12 +107,23 @@ def test_dry_run_does_not_install(tmp_path, monkeypatch, office):
     assert "127.0.0.1:11434" in result.output
 
 
-def test_setup_recovers_from_unavailable_chat_on_mac(monkeypatch, office):
-    mac = replace(office, system="Darwin", architecture="arm64", version="14.5",
-                  ram_available=round(5.17 * GIB), disk_available=round(2.51 * GIB))
+def test_setup_recovers_from_unavailable_chat_on_mac(
+    monkeypatch, office, tmp_path
+):
+    mac = replace(
+        office,
+        system="Darwin",
+        architecture="arm64",
+        version="14.5",
+        ram_available=round(5.17 * GIB),
+        disk_available=round(2.51 * GIB),
+    )
     monkeypatch.setattr(cli, "detect", lambda: mac)
-    monkeypatch.setattr(cli, "sys", SimpleNamespace(stdin=SimpleNamespace(isatty=lambda: True)))
-    monkeypatch.setattr(cli, "install", lambda *args, **kwargs: pytest.fail("Kurulum başladı"))
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(stdin=SimpleNamespace(isatty=lambda: True)), )
+    monkeypatch.setattr(cli,"install", lambda *args, **kwargs: pytest.fail("Kurulum başladı"), )
+    monkeypatch.setattr(installer, "cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(installer, "ollama_volume", lambda: tmp_path)
+    monkeypatch.setattr(installer, "ollama_disk", lambda: mac.disk_available)
     runner = CliRunner()
 
     skipped = runner.invoke(cli.app, ["setup"], input="sohbet\nh\n")

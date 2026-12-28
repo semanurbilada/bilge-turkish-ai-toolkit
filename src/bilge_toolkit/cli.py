@@ -22,6 +22,7 @@ from .installer import Setup, install, online_plans, setup_plan
 from .integrations import configure_ui, ui_instructions
 from .model_manager import choose_installed, installed_models, snapshot_artifact
 from .recommendation import Decision
+from bilge_toolkit import installer
 
 typer.rich_utils.COMMANDS_PANEL_TITLE = "Komutlar"
 typer.rich_utils.OPTIONS_PANEL_TITLE = "Seçenekler"
@@ -140,7 +141,7 @@ def models() -> None:
             formats = ", ".join(entry.quantization for entry in entries)
 
             console.print(
-                f"{model.key} • Topluluk GGUF (resmî olmayan dağıtım, hesapsız) "
+                f"{model.key} • Hesapsız topluluk GGUF (resmî olmayan dağıtım)"
                 f"• {formats} • {entries[0].url}"
             )
     console.print(f"Model koşulları ve atıf {LICENSE_URL}")
@@ -153,7 +154,7 @@ def decision_source(item: Decision, *, local_file: bool = False) -> str:
         return "Yerel dosya (dağıtım kaynağı doğrulanmadı)"
 
     if item.community:
-        return ("Topluluk GGUF (resmî olmayan dağıtım, hesapsız) "f"• {item.community.repo}")
+        return ("Hesapsız topluluk GGUF (resmî olmayan dağıtım)"f"• {item.community.repo}")
 
     if item.model.repo:
         access = (
