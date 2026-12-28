@@ -261,7 +261,16 @@ def setup(
     hardware = detect()
     while True:
         if choose_purpose:
-            purpose = typer.prompt("Kullanım amacınız", default=purpose).strip().casefold()
+            while True:
+                choice = typer.prompt(
+                    f"Kullanım amacınız ({', '.join(PURPOSES)})",
+                    default=purpose,
+                ).strip().casefold()
+
+                if choice in PURPOSES:
+                    purpose = choice
+                    break
+                console.print(f"[red]Hata — Geçerli amaçlar: {', '.join(PURPOSES)}.[/red]")
         options = Setup(model, purpose, context, file, shared, checksum, license_accepted,
                         trust_code, download_only, revision, install_apps or not file, quantization)
         selected, decisions = setup_plan(options, hardware)
