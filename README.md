@@ -153,13 +153,17 @@ Uygun model bulunamadığında kurulum yapılmaz ve kullanıcıya gerekçeleri g
 
 ### Model Ailesi
 
-| Model | Kullanım amacı |
-| --- | --- |
-| Bilge-1B-base | Temel dil modeli |
-| Bilge-embedding-1B | Embedding ve anlamsal arama |
-| Bilge-9B-base | Temel dil modeli ve metin üretimi |
-| Bilge-gemma3-27B-translate | Çeviri |
-| Bilge-gemma3-27B-it | Komut tabanlı metin üretimi |
+| Model | Kullanım amacı | Resmî ağırlıklar (TÜBİTAK BİLGEM) | Topluluk GGUF |
+| --- | --- | --- | --- |
+| Bilge-1B-base | Temel dil modeli | Henüz erişilebilir değil | — |
+| Bilge-embedding-1B | Embedding ve anlamsal arama | ✅ [BF16](https://huggingface.co/BILGEM-AI/Bilge-embedding-1B) | ✅ Q4_K_M |
+| Bilge-9B-base | Temel dil modeli ve metin üretimi | ✅ [BF16](https://huggingface.co/BILGEM-AI/Bilge-9B-base) | ✅ Q3_K_S, Q3_K_M, Q4_K_M, Q5_K_M, Q6_K, Q8_0 |
+| Bilge-gemma3-27B-translate | Çeviri | ✅ [BF16](https://huggingface.co/BILGEM-AI/Bilge-gemma3-27b-translate) | — |
+| Bilge-gemma3-27B-it | Komut tabanlı metin üretimi | Henüz erişilebilir değil | — |
+
+- **Resmî ağırlıklar:** TÜBİTAK BİLGEM tarafından yayımlanan model ağırlıklarıdır. Hugging Face erişim onayı gerektirir.
+- **Topluluk GGUF:** Resmî modeller temel alınarak bağımsız geliştiriciler tarafından dönüştürülmüş ve nicemlenmiş, resmî olmayan ağırlık dağıtımlarıdır.
+- **—:** Araç takımının kataloğunda doğrulanmış bir dağıtım bulunmamaktadır.
 
 Modellerin listelenmesi, ağırlıklarının erişilebilir veya mevcut cihazla uyumlu olduğu anlamına gelmez.
 
